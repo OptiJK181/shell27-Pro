@@ -17,9 +17,25 @@ nuestro.
 
 ```text
 base-shell27/   semilla QML de shell27 (77 QML), sólo lectura
-scripts/        install, patch.py, ctl, doctor
-docs/           PLAN.md
+scripts/        install, patch.py, ctl, doctor, daily-ctl, macinpro27.lua
+docs/           PLAN.md, hyprland.sha256
 ```
+
+## Modo diario
+
+`hyprland.lua` **no se toca** (hash en `docs/hyprland.sha256`). El switch cambia
+sólo `~/.config/hypr/shell27-custom.lua` y guarda el original como
+`shell27-custom.lua.macinpro27-backup`.
+
+```sh
+macinpro27-daily on     # activa el módulo propio; próximo login arranca solo
+macinpro27-ctl on       # lo prende ya en la sesión actual
+macinpro27-doctor
+macinpro27-daily off    # vuelve al módulo shell27 original
+```
+
+El módulo quita `awww-daemon` para no cambiar el fondo elegido, usa el lock
+compartido `shell27-lock` y deja los atajos del perfil.
 
 ## Probar
 

@@ -29,9 +29,26 @@ chk "env con iconos del perfil" "grep -q 'QS_ICON_THEME=MacOS-Like-Dark' '$CFG/e
 chk "env con VA-API iHD" "grep -q 'LIBVA_DRIVER_NAME=iHD' '$CFG/env'"
 chk "sin rutas macbar diarias" "! grep -rq '.config/macbar' '$ROOT' --include='*.qml'"
 chk "sin rutas macdock diarias" "! grep -rq '.config/macdock' '$ROOT' --include='*.qml'"
-chk "sin rutas shell27 vivas" "! grep -rq '.config/quickshell/shell27' '$ROOT' --include='*.qml'"
+chk "sin rutas shell27 vivas" "! grep -rq '.config/quickshell/shell27/' '$ROOT' --include='*.qml'"
 chk "sin marker de otro shell" "[ ! -e '$HOME/.config/hypr/.revo_default_shell' ]"
 chk "sin askpass de sudo" "[ ! -e '$HOME/.cache/revo_sudo_askpass.sh' ]"
+
+printf '\n[diario]\n'
+chk "hyprland.lua intacto" "(cd '$HOME/.config/hypr' && sha256sum -c '$REPO/docs/hyprland.sha256' --status)"
+chk "módulo diario instalado" "[ -f '$HOME/.config/hypr/macinpro27.lua' ]"
+chk "respaldo del módulo original" "[ -f '$HOME/.config/hypr/shell27-custom.lua.macinpro27-backup' ]"
+if [ -f "$HOME/.config/macinpro27/daily-active" ]; then
+  chk "módulo diario coherente" "cmp -s '$HOME/.config/hypr/shell27-custom.lua' '$HOME/.config/hypr/macinpro27.lua'"
+else
+  chk "módulo original coherente" "cmp -s '$HOME/.config/hypr/shell27-custom.lua' '$HOME/.config/hypr/shell27-custom.lua.macinpro27-backup'"
+fi
+chk "sin awww-daemon en el módulo" "! grep -q 'awww-daemon' '$HOME/.config/hypr/macinpro27.lua'"
+chk "binario diario instalado" "[ -x '$HOME/.local/bin/macinpro27-daily' ]"
+chk "lock externo presente" "[ -f '$HOME/.config/quickshell/shell27-lock/lock-via-ipc.sh' ]"
+chk "sin lock roto en el sandbox" "! grep -Rq 'MacInPro27-lock' '$ROOT' --include='*.qml' --include='*.py'"
+chk "scripts hypr-shell27 presentes" "[ -d '$HOME/.config/hypr-shell27/scripts' ]"
+chk "edge-tts real disponible" "[ -x '$HOME/.local/share/shell27/venv/bin/edge-tts' ]"
+chk "instalación de dependencias desactivada" "grep -q 'Instalación de dependencias desactivada' '$ROOT/panels/MacDock.qml'"
 
 printf '\n[perfil]\n'
 chk "atajos definidos en ctl" "grep -q 'SUPER + ALT + G' '$HOME/.local/bin/macinpro27-ctl'"

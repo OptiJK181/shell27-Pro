@@ -9,6 +9,7 @@ DST="${MACINPRO27_QML:-$HOME/.config/quickshell/MacInPro27}"
 CFG="$HOME/.config/macinpro27"
 DATA="$HOME/.local/share/macinpro27"
 BIN="$HOME/.local/bin"
+HYPR="$HOME/.config/hypr"
 
 say() { printf '[macinpro27] %s\n' "$*"; }
 die() { printf '[macinpro27] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -54,7 +55,10 @@ EOF
     cp -a "$HERE/ctl" "$BIN/macinpro27-ctl"
     cp -a "$HERE/doctor" "$BIN/macinpro27-doctor"
     cp -a "$HERE/install" "$BIN/macinpro27-install"
-    chmod +x "$BIN/macinpro27-ctl" "$BIN/macinpro27-doctor" "$BIN/macinpro27-install" "$HERE/patch.py"
+    cp -a "$HERE/daily-ctl" "$BIN/macinpro27-daily"
+    cp -a "$HERE/macinpro27.lua" "$HYPR/macinpro27.lua"
+    chmod +x "$BIN/macinpro27-ctl" "$BIN/macinpro27-doctor" "$BIN/macinpro27-install" \
+             "$BIN/macinpro27-daily" "$HERE/patch.py"
     say "listo. Prueba: macinpro27-ctl on && macinpro27-doctor"
     ;;
   doctor)

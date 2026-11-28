@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Activa/desactiva MacInPro27 como shell diario sin tocar hyprland.lua.
+set -euo pipefail
+
+HYPR="$HOME/.config/hypr"
+TARGET="$HYPR/shell27-custom.lua"
+BACKUP="$HYPR/shell27-custom.lua.macinpro27-backup"
+MODULE="$HYPR/macinpro27.lua"
+SOURCE="$MODULE"   # install lo deja en ~/.config/hypr/macinpro27.lua
+MARKER="$HOME/.config/macinpro27/daily-active"
+CTL="$HOME/.local/bin/macinpro27-ctl"
+
+say()  { printf '[macinpro27-daily] %s\n' "$*"; }
+die()  { printf '[macinpro27-daily] ERROR: %s\n' "$*" >&2; exit 1; }
+active() { [ -f "$MARKER" ] && cmp -s "$TARGET" "$MODULE"; }
+
+case "${1:-status}" in
+  on|enable)
+    [ -f "$SOURCE" ] || die "no está el módulo en $SOURCE"
+    grep -q 'require("shell27-custom")' "$HYPR/hyprland.lua" || die "hyprland.lua ya no carga shell27-custom; revisa a mano"
+    if [ ! -f "$BACKUP" ]; then
+      [ -f "$TARGET" ] || die "no existe $TARGET para respaldar"
+      cp -a "$TARGET" "$BACKUP"
+      say "respaldo guardado en $BACKUP"
+    fi
+    mkdir -p "$(dirname "$MARKER")"
+    [ "$SOURCE" = "$MODULE" ] || cp -a "$SOURCE" "$MODULE"
+    cp -a "$MODULE" "$TARGET"
+    : > "$MARKER"
+    say "módulo diario activo. hyprland.lua intacto."
+    say "ahora corre: macinpro27-ctl on   (al próximo login arranca solo)"
+    ;;
+  off|disable)
+    [ -f "$BACKUP" ] || die "no hay respaldo; no sé qué restaurar"
+    cp -a "$BACKUP" "$TARGET"
+    rm -f "$MARKER"
+    [ -x "$CTL" ] && "$CTL" off >/dev/null 2>&1 || true
+    say "módulo shell27 original restaurado; MacInPro27 apagado."
+    ;;
+  status)
+    if active; then say "diario: MacInPro27 activo"; else say "diario: módulo shell27 original"; fi
+    "$CTL" status 2>/dev/null || true
+    ;;
+  *)
+    die "uso: macinpro27-daily {on|off|status}" ;;
+esac

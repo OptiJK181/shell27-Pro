@@ -27,6 +27,14 @@
 - Bluetooth sin reintentos tras fallo; regla de no reintento intacta.
 - Apple Music/Cider fuera; Siri sin wake word ni mic continuo.
 
+## Fase 2 — modo diario (esta entrega)
+
+- `macinpro27-daily on/off` cambia el módulo de Hyprland sin tocar `hyprland.lua`.
+- Respaldo del `shell27-custom.lua` original y hash del `hyprland.lua` en el doctor.
+- Reparación de enlaces externos que el renombrado global rompía:
+  `hypr-shell27`, `shell27-lock`, `edge-tts`; botones de instalación desactivados.
+- Sin `awww-daemon`: el fondo elegido no se mueve al entrar.
+
 ## Siguiente fase (alimentada por tu prueba)
 
 - Panel propio de EQ reutilizando `shell27-eq-ctl`.

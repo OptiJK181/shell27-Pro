@@ -24,6 +24,18 @@ SIMPLE = [
     ("shell27 Update", "MacInPro27 Update"),
 ]
 
+# Enlaces a piezas externas que no nos pertenecen: se dejan en su sitio real.
+RESTORE = [
+    (".config/hypr-macinpro27", ".config/hypr-shell27"),
+    (".config/quickshell/MacInPro27-lock", ".config/quickshell/shell27-lock"),
+    ("qs -c MacInPro27-lock", "qs -c shell27-lock"),
+    ("~/.config/quickshell/MacInPro27/venv/bin/edge-tts", "~/.local/share/shell27/venv/bin/edge-tts"),
+    ('readonly property string installer: Quickshell.env("HOME") + "/.local/share/macinpro27/bin/shell27-install"',
+     'readonly property string installer: ""'),
+    ('var inst = Quickshell.env("HOME") + "/.local/share/macinpro27/install.sh";',
+     'Quickshell.execDetached(["notify-send", "-a", "MacInPro27", "Instalación de dependencias desactivada en MacInPro27"]); return;'),
+]
+
 
 def replace_in_file(p, old, new):
     try:
@@ -44,7 +56,7 @@ def main():
     for p in ROOT.rglob("*"):
         if not p.is_file() or p.suffix.lower() not in EXTS:
             continue
-        for old, new in SIMPLE:
+        for old, new in SIMPLE + RESTORE:
             total += replace_in_file(p, old, new)
 
     # Siri: sin wake word ni streaming continuo; mic sólo bajo acción explícita.
