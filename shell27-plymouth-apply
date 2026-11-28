@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# shell27 - reaplicar el tema Plymouth estilo Apple tras un cambio de initramfs.
+# shell27 - cambiar el tema Plymouth y reconstruir el arranque de forma segura.
+#   shell27-plymouth-apply              -> tema Apple guardado (respaldo)
+#   shell27-plymouth-apply original     -> tema original de CachyOS (activo)
 # Pide la clave de sudo en pantalla cuando hace falta; NUNCA la guarda en archivos.
 set -uo pipefail
 
@@ -9,19 +11,34 @@ if [ -n "${SUDO_USER:-}" ]; then
     USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
 fi
 CUSTOM="$USER_HOME/.local/share/shell27-custom"
-THEME=shell27-apple
-SRC="$CUSTOM/plymouth/$THEME"
-DST="/usr/share/plymouth/themes/$THEME"
 
 if [ "$(id -u)" -ne 0 ]; then
     exec sudo "$0" "$@"
 fi
 
-[ -f "$SRC/$THEME.plymouth" ] || { echo "falta el tema en $SRC" >&2; exit 1; }
+case "${1:-}" in
+    original|cachyos-bootanimation)
+        THEME=cachyos-bootanimation
+        SRC=""
+        ;;
+    ""|apple|shell27-apple)
+        THEME=shell27-apple
+        SRC="$CUSTOM/plymouth/$THEME"
+        [ -f "$SRC/$THEME.plymouth" ] || { echo "falta el tema en $SRC" >&2; exit 1; }
+        ;;
+    *)
+        echo "uso: $0 [original|apple]" >&2
+        exit 2
+        ;;
+esac
 
-install -d -m 755 "$DST"
-cp -a "$SRC/." "$DST/"
+if [ -n "$SRC" ]; then
+    DST="/usr/share/plymouth/themes/$THEME"
+    install -d -m 755 "$DST"
+    cp -a "$SRC/." "$DST/"
+fi
+
 plymouth-set-default-theme "$THEME"
 # Herramienta oficial de CachyOS: reconstruye los initramfs y actualiza los hash de Limine.
 limine-mkinitcpio
-printf '✓ Plymouth %s aplicado. Reinicia la PC para verlo.\n' "$THEME"
+printf '✓ Plymouth %s activo. Reinicia la PC para verlo.\n' "$THEME"

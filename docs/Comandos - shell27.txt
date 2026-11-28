@@ -248,7 +248,8 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
   Guardar la contraseña en un script
       Nunca. sudo sólo inline o con SUDO_PASS en la sesión, jamás en archivos.
 
-── ARRANQUE: PLYMOUTH ESTILO APPLE ─────────────────────────────
+── ARRANQUE: PLYMOUTH ORIGINAL + RESPALDO APPLE ────────────────
+  Activo: cachyos-bootanimation, el tema que venía de fábrica.
   ~/.local/share/shell27-custom/plymouth/shell27-apple/
       Tema maestro: logo apple.png, script y .plymouth. Lo conserva el installer.
       apple.svg es el logo original de Apple (Wikimedia Commons: forma de
@@ -258,8 +259,11 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       Riel negro/invisible (100x6) y relleno blanco (96x4) que crece con el
       avance del arranque; mientras más termina, más blanco se ve.
 
+  shell27-plymouth-apply original
+      Deja el tema original de CachyOS (el activo ahora).
   shell27-plymouth-apply
-      Reaplica el tema pidiendo la clave de sudo en pantalla (nunca guardada).
+      Pone el tema Apple de respaldo si algún día lo quieres ver.
+      Pide la clave de sudo en pantalla (nunca guardada).
       Usa plymouth-set-default-theme + limine-mkinitcpio: reconstruye los dos
       initramfs y actualiza los hash de Limine con la herramienta oficial.
       Sólo hace falta si algún otro cambio regenera el initramfs.

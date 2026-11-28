@@ -539,9 +539,9 @@ PY
     [ -f "$PLY/shell27-apple.plymouth" ] && [ -f "$PLY/shell27-apple.script" ] && [ -f "$PLY/apple.png" ] \
         && ok "tema Plymouth Apple presente en el maestro" || bad "falta el tema Plymouth Apple en el maestro"
     cmp -s "$PLY/apple.png" /usr/share/plymouth/themes/shell27-apple/apple.png 2>/dev/null \
-        && ok "tema Plymouth Apple instalado" || bad "el tema Plymouth Apple no está instalado"
-    grep -q '^Theme=shell27-apple' /etc/plymouth/plymouthd.conf 2>/dev/null \
-        && ok "Plymouth Apple es el tema por defecto" || bad "Plymouth no usa shell27-apple"
+        && ok "tema Plymouth Apple disponible como respaldo" || bad "falta el respaldo del tema Plymouth Apple"
+    grep -Eq '^Theme=(cachyos-bootanimation|shell27-apple)' /etc/plymouth/plymouthd.conf 2>/dev/null \
+        && ok "Plymouth activo: CachyOS original o respaldo Apple" || bad "Plymouth tiene un tema desconocido"
     [ -x "$HOME/.local/bin/shell27-plymouth-apply" ] \
         && ! grep -Eq '2313|[Pp]assword=|[Pp]asswd=' "$HOME/.local/bin/shell27-plymouth-apply" \
         && ok "reaplicador Plymouth sin clave guardada" || bad "falta el reaplicador Plymouth o guarda una clave"
