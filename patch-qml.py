@@ -92,6 +92,17 @@ PATCHES = {
             'keys: "language shell enable disable dock menu bar panel show hide off on" },',
             'keys: "language shell enable disable dock menu bar panel show hide off on update updates software actualizaciones buscar version check" },',
         ),
+        # shell27: capturas vivas OFF de forma permanente (aligera Spotlight y el
+        # glass). El Liquid Glass, el blur y el dock siguen igual; sólo se ignoran
+        # las previews vivas guardadas en macdock/settings.json.
+        (
+            '    property bool windowCapture: true    // live window capture for those previews (off: the cells show the app icon, nothing is captured). Liquid Glass is not affected',
+            '    property bool windowCapture: false   // shell27: capturas vivas off; Liquid Glass, blur y dock intactos',
+        ),
+        (
+            '                    "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "glassLive",',
+            '                    "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "glassLive",',
+        ),
         # Software Update: el subtitle muestra el perfil y el botón aplica
         # shell27-syu en vez de abrir sólo el navegador.
         (
