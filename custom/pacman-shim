@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Interceptor local de pacman: SOLO desvía la actualización completa del sistema.
+# Cualquier otra operación se pasa sin cambios a /usr/bin/pacman.
+# Instalado en /usr/local/bin/pacman (sudo PATH lo ve antes que /usr/bin).
+# Desinstalar: sudo rm -f /usr/local/bin/pacman
+if [ -n "${SHELL27_SYU:-}" ]; then exec /usr/bin/pacman "$@"; fi
+
+upgrade=0
+sync=0
+for a in "$@"; do
+    case "$a" in
+        -S|--sync) sync=1 ;;
+        -S*u*|--sysupgrade) upgrade=1 ;;
+        -u|--upgrade) [ "$sync" -eq 1 ] && upgrade=1 ;;
+    esac
+done
+
+if [ "$upgrade" -eq 1 ]; then
+    home=""
+    [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] \
+        && home=$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)
+    [ -n "$home" ] || home="${HOME:-/home/drew}"
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && [ "$(id -u)" -eq 0 ]; then
+        uid=$(id -u "$SUDO_USER")
+        exec runuser -u "$SUDO_USER" -- env HOME="$home" \
+            XDG_RUNTIME_DIR="/run/user/$uid" \
+            DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+            "$home/.local/bin/shell27-syu"
+    fi
+    exec "$home/.local/bin/shell27-syu"
+fi
+
+exec /usr/bin/pacman "$@"

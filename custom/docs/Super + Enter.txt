@@ -1,0 +1,8 @@
+Super + Enter
+=============
+
+Abre una terminal nueva de Kitty.
+
+Fuente: hyprland.lua:284
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

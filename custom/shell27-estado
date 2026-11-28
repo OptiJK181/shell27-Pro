@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# shell27-estado — escribe un resumen legible del perfil en Atajos de teclado.
+# No ejecuta el doctor: sólo lee su último resultado. Por eso se puede llamar
+# desde restore.sh y desde el timer sin riesgo de bucle.
+set -u
+
+CUSTOM="$HOME/.local/share/shell27-custom"
+STATE="$HOME/.local/share/shell27/state.env"
+DOCTOR="$HOME/.local/state/shell27/last-doctor.log"
+OUT="$HOME/Escritorio/Atajos de teclado/ESTADO.md"
+RESTORE_LOG="$CUSTOM/last-restore.log"
+
+val() { grep -m1 "^$1=" "$STATE" 2>/dev/null | cut -d= -f2-; }
+
+commit=$(val installed); version=$(val installed_version); installed_at=$(val installed_at)
+quickshell=$(pacman -Q quickshell 2>/dev/null || echo '(no instalado)')
+pending=$(pacman -Qu 2>/dev/null | wc -l)
+doctor_sum=$(grep '^RESUMEN:' "$DOCTOR" 2>/dev/null | tail -1)
+doctor_sum=${doctor_sum:-(sin ejecutar todavía)}
+restore_at=$(grep -E 'Restaurando personalizaciones' "$RESTORE_LOG" 2>/dev/null | tail -1 | awk '{print $1, $2}')
+restore_at=${restore_at:-(desconocido)}
+gaming=$(~/.config/hypr-shell27/scripts/shell27-gaming.sh status 2>/dev/null | tr '\n' ' ')
+gaming=${gaming:-(no disponible)}
+games=$(gdbus call --session --dest com.feralinteractive.GameMode \
+    --object-path /com/feralinteractive/GameMode \
+    --method com.feralinteractive.GameMode.ListGames 2>/dev/null | grep -o objectpath | wc -l)
+blur=$(hyprctl getoption decoration:blur:enabled 2>/dev/null | awk 'NR==1 {print $2}')
+sink=$(pactl get-default-sink 2>/dev/null || echo '(sin sink)')
+qs=$(pgrep -xc qs 2>/dev/null || echo 0)
+macbar=$(hyprctl layers 2>/dev/null | grep -c macbar || echo 0)
+failed=$(systemctl --user --failed --no-legend 2>/dev/null | wc -l)
+macshell=$(grep -c 'gamingAutoSuspended' "$HOME/.config/quickshell/MacShell/MacBar.qml" 2>/dev/null || echo 0)
+
+mkdir -p "$(dirname "$OUT")"
+TMP="${OUT}.tmp"
+cat > "$TMP" <<EOF
+# ESTADO — shell27
+
+Generado: $(date '+%F %T %Z')
+
+## Instalación
+- shell27: commit \`$commit\` · updater \`$version\`
+- instalado: $installed_at
+- quickshell: $quickshell
+- actualizaciones pendientes: $pending
+
+## Salud
+- doctor: $doctor_sum
+- último restore: $restore_at
+- unidades fallidas: $failed
+
+## Escritorio
+- Quickshell: $qs instancia(s) · capas macbar: $macbar
+- Game Mode: $gaming · juegos registrados: $games · blur: $blur
+- audio: salida \`$sink\`
+- MacShell de respaldo: parches Gaming $macshell marcadores
+
+Ver comandos en \`Comandos - shell27.txt\`.
+EOF
+mv -f "$TMP" "$OUT"
+printf '%s\n' "$OUT"

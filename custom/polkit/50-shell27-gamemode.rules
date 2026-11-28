@@ -1,0 +1,9 @@
+// shell27: permiso puntual para que Game Mode (Super+G) pueda fijar el
+// gobernador "performance". No autoriza helpers de GPU ni cambios de CPU
+// extraños; sólo se aplica a la sesión activa de drew.
+polkit.addRule(function (action, subject) {
+    if (subject.user === "drew" && subject.active &&
+        action.id === "com.feralinteractive.GameMode.governor-helper")
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

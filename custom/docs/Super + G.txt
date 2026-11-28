@@ -1,0 +1,21 @@
+Super + G
+=========
+
+Activa o desactiva el modo gaming de shell27 y, con él, el GameMode de Feral
+(dentro del juego: gobernador performance, prioridad de E/S y aviso en pantalla;
+al salir vuelve al HWP equilibrado de TLP, con turbo intacto).
+
+Modo gaming optimizado: desactiva blur, sombras, atenuación de ventanas
+inactivas y animaciones en un solo eval; pausa el fondo animado (mpvpaper en
+SIGSTOP, sin decodificación) y deja en espera las capturas live del cristal.
+Todo se restaura exactamente al salir. No se reinicia PipeWire ni el equipo.
+
+Automatización original (la de siempre): se activa solo cuando el juego está
+a pantalla completa y se apaga al cerrarlo o dejar de enfocarlo. Super+G
+sóla alterna el modo; no añade suspendidos ni comandos de rearmado.
+
+No cambia el preset del ecualizador: tu elección del panel se respeta.
+
+Fuente: hyprland.lua -> IPC "gaming toggle" -> shell27-gaming.sh -> shell27-gamemode
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

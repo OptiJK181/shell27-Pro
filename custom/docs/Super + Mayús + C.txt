@@ -1,0 +1,8 @@
+Super + Mayús + C
+=================
+
+Genera una paleta de colores nueva a partir del wallpaper (matugen + pywal).
+
+Fuente: hyprland.lua:359
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

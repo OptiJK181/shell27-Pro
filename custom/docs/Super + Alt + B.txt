@@ -1,0 +1,10 @@
+Super + Alt + B
+===============
+
+Muestra u oculta la barra superior.
+
+Si la barra desaparece, pulsa esto. Se movió aquí para dejar Super + B libre para Helium.
+
+Fuente: shell27-custom.lua (capa shell27):42
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

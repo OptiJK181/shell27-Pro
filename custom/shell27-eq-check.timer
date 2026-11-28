@@ -1,0 +1,10 @@
+[Unit]
+Description=shell27 - verificación diferida del EQ (audio y Bluetooth)
+
+[Timer]
+OnBootSec=45s
+Persistent=true
+Unit=shell27-eq-check.service
+
+[Install]
+WantedBy=timers.target

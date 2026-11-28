@@ -1,0 +1,8 @@
+Super + Mayús + B
+=================
+
+Muestra u oculta el dock (la bandeja de aplicaciones de abajo).
+
+Fuente: shell27-custom.lua (capa shell27):43
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

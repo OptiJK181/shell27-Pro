@@ -1,0 +1,11 @@
+[Unit]
+Description=shell27 - reaplicar el preset de EQ del panel de audífonos
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/bin/shell27-eq-ctl boot
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# shell27-health-check — ejecuta el doctor de forma periódica y avisa sólo si falla.
+# Se llama desde shell27-health-check.timer (usuario). Nunca pide contraseña.
+set -u
+
+BIN="$HOME/.local/bin"
+STATE="$HOME/.local/state/shell27"
+LOG="$STATE/last-doctor.log"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/shell27-health.lock"
+
+mkdir -p "$STATE"
+exec 9>"$LOCK"
+if command -v flock >/dev/null 2>&1; then
+    flock -n 9 || exit 0
+fi
+
+# Mantener el log pequeño.
+if [ -f "$LOG" ] && [ "$(wc -c < "$LOG" | tr -d ' ')" -gt 262144 ]; then
+    mv -f "$LOG" "$LOG.old"
+fi
+
+TMP=$(mktemp "${TMPDIR:-/tmp}/shell27-health.XXXXXX")
+{
+    printf '\n===== %s =====\n' "$(date -Is)"
+    "$BIN/shell27-install" --doctor 2>&1
+} > "$TMP" 2>&1
+rc=$?
+
+good=$(grep -cE '^  ✓' "$TMP" 2>/dev/null || true)
+bad=$(grep -cE '^  ✗' "$TMP" 2>/dev/null || true)
+cat "$TMP" >> "$LOG"
+printf 'RESUMEN: %s ✓ / %s ✗ (rc=%s)\n' "$good" "$bad" "$rc" >> "$LOG"
+detail=$(grep '^  ✗' "$TMP" 2>/dev/null | head -4 | sed 's/^ *//' | tr '\n' '; ')
+rm -f "$TMP"
+
+if [ "$bad" -gt 0 ] || [ "$rc" -ne 0 ]; then
+    [ -n "$detail" ] || detail="rc=$rc"
+    notify-send -a shell27 "shell27: doctor con fallos" \
+        "$bad fallo(s): $detail Revisa $LOG" 2>/dev/null || true
+fi
+
+"$BIN/shell27-estado" >/dev/null 2>&1 || true

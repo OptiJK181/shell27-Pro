@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Goldberg · Thunar
+Comment=Gestor de archivos seguro para el showcase
+Exec=/usr/bin/thunar
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;Utility;
+StartupNotify=false
+NoDisplay=false

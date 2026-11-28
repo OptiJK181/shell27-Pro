@@ -1,0 +1,8 @@
+Super + Mayús + S
+=================
+
+Captura una región y la abre en Swappy para recortarla o anotarla antes de guardar.
+
+Fuente: hyprland.lua:355
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

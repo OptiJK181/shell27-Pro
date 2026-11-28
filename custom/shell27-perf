@@ -1,0 +1,95 @@
+#!/bin/sh
+# shell27-perf — medidor de sólo lectura del coste del modo gaming.
+#   shell27-perf baseline   guarda la muestra actual (con GameMode apagado)
+#   shell27-perf now        muestra la muestra actual y la compara con la base
+#   shell27-perf clear      borra la muestra guardada
+# No enciende ni apaga nada: tú decides cuándo activar Super+G.
+set -u
+
+STATE="${XDG_RUNTIME_DIR:-/tmp}/shell27-perf"
+GAMING="$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh"
+BASE="$HOME/.local/state/shell27/perf-baseline.txt"
+
+opt() { hyprctl getoption "$1" 2>/dev/null | awk 'NR==1 {print $2}'; }
+ticks() {
+    # utime+stime desde /proc, inmune a comm con espacios.
+    sed 's/^.*) //' "/proc/$1/stat" 2>/dev/null | awk '{print $12+$13}'
+}
+cpu_pct() {
+    # Suma el CPU de todos los PIDs del patrón durante 1 segundo.
+    pattern=$1
+    a=$(for p in $(pgrep -x "$pattern" 2>/dev/null); do ticks "$p"; done | awk '{s+=$1} END {print s+0}')
+    sleep 1
+    b=$(for p in $(pgrep -x "$pattern" 2>/dev/null); do ticks "$p"; done | awk '{s+=$1} END {print s+0}')
+    hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+    awk -v a="$a" -v b="$b" -v hz="$hz" 'BEGIN {printf "%.1f", (b-a)*100/hz}'
+}
+
+sample() {
+    gaming=$("$GAMING" status 2>/dev/null | head -1)
+    helper=$("$GAMING" status 2>/dev/null | tail -1)
+    games=$(gdbus call --session --dest com.feralinteractive.GameMode \
+        --object-path /com/feralinteractive/GameMode \
+        --method com.feralinteractive.GameMode.ListGames 2>/dev/null | grep -o objectpath | wc -l)
+    gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo '?')
+    epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null || echo '?')
+    turbo=$(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || echo '?')
+    maxperf=$(cat /sys/devices/system/cpu/intel_pstate/max_perf_pct 2>/dev/null || echo '?')
+    case "$turbo" in 0) turbo=on ;; 1) turbo=off ;; esac
+    p=$(pgrep -x mpvpaper | head -1)
+    if [ -z "$p" ]; then
+        mpv='none'
+    else
+        st=$(sed 's/^.*) //' "/proc/$p/stat" 2>/dev/null | awk '{print $1}')
+        [ "$st" = "T" ] && mpv='stopped' || mpv='running'
+    fi
+    printf 'gaming=%s\n' "$gaming"
+    printf 'helper=%s\n' "$helper"
+    printf 'games=%s\n' "$games"
+    printf 'blur=%s\n' "$(opt decoration:blur:enabled)"
+    printf 'shadow=%s\n' "$(opt decoration:shadow:enabled)"
+    printf 'dim=%s\n' "$(opt decoration:dim_inactive)"
+    printf 'anim=%s\n' "$(opt animations:enabled)"
+    printf 'governor=%s\n' "$gov"
+    printf 'epp=%s\n' "$epp"
+    printf 'turbo=%s\n' "$turbo"
+    printf 'max_perf=%s%%\n' "$maxperf"
+    printf 'mpvpaper=%s\n' "$mpv"
+    printf 'hyprland_cpu_pct=%s\n' "$(cpu_pct Hyprland)"
+    printf 'qs_cpu_pct=%s\n' "$(cpu_pct qs)"
+    printf 'mpvpaper_cpu_pct=%s\n' "$(cpu_pct mpvpaper)"
+    printf 'loadavg=%s\n' "$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
+}
+
+value() { awk -F= -v k="$1" '$1==k {print $2}' "$2" 2>/dev/null; }
+show_compare() {
+    cur=$1
+    [ -f "$BASE" ] || { echo '  (sin base: ejecuta shell27-perf baseline con GameMode apagado)'; return; }
+    printf '\n%-20s %-12s %-12s\n' 'MÉTRICA' 'ANTES' 'AHORA'
+    printf '%-20s %-12s %-12s\n' '--------------------' '------------' '------------'
+    for k in gaming helper games blur shadow dim anim governor epp turbo max_perf mpvpaper hyprland_cpu_pct qs_cpu_pct mpvpaper_cpu_pct loadavg; do
+        printf '%-20s %-12s %-12s\n' "$k" "$(value "$k" "$BASE")" "$(value "$k" "$cur")"
+    done
+}
+
+case "${1:-now}" in
+baseline)
+    mkdir -p "$(dirname "$BASE")"
+    sample > "$BASE"
+    echo "Base guardada en $BASE (GameMode: $(value gaming "$BASE"))"
+    ;;
+now)
+    TMP=$(mktemp "${TMPDIR:-/tmp}/shell27-perf.XXXXXX")
+    sample > "$TMP"
+    cat "$TMP"
+    show_compare "$TMP"
+    rm -f "$TMP"
+    ;;
+clear)
+    rm -f "$BASE" && echo 'Base borrada'
+    ;;
+*)
+    echo "uso: $0 baseline|now|clear" >&2
+    exit 2
+    ;;
+esac

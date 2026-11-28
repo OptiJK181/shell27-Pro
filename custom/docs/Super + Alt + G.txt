@@ -1,0 +1,21 @@
+Super + Alt + G — modo Goldberg
+===============================
+
+Activa o desactiva el modo privado de showcase en esta sesión.
+
+Al activarlo:
+  • Oculta la barra superior y su fondo, el dock y los widgets del escritorio.
+  • Desactiva notificaciones, Centro de control y Spotlight temporalmente.
+  • Pone el fondo negro.
+  • Abre un Helium aislado en incógnito con una página local de showcase.
+
+Al volver a pulsarlo (o al escribir `Goldberg` en la terminal) se restauran
+exactamente tus ajustes anteriores y se cierra ese perfil temporal.
+
+También funciona escribiendo `Goldberg`, `goldberg` o `GOLDBERG` y Enter.
+Estados: `Goldberg status`. Apps seguras: `Goldberg apps`.
+Apagado automático: `Goldberg timer 30` (minutos) o `Goldberg timer off`.
+
+Fuente: shell27-custom.lua:44; goldberg.sh + IpcHandler "goldberg" en shell.qml.
+
+Nota: Super es la tecla Windows/Command; Alt es la tecla Alt izquierda.

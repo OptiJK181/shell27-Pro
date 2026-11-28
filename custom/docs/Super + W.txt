@@ -1,0 +1,8 @@
+Super + W
+=========
+
+Abre la galería de fondos de pantalla de shell27.
+
+Fuente: shell27-custom.lua (capa shell27):48
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

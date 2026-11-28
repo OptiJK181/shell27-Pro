@@ -1,0 +1,8 @@
+Super + Mayús + Q
+=================
+
+Cierra Hyprland y termina la sesión. Ten cuidado: te saca del escritorio.
+
+Fuente: hyprland.lua:352
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + Mayús + RePág
+=====================
+
+Mueve la ventana activa al escritorio anterior sin cambiar de escritorio.
+
+Fuente: hyprland.lua:326
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

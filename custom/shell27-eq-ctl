@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""shell27-eq-ctl — ecualizador real del panel de audífonos, estilo Easy Effects.
+
+Un único sink virtual de PipeWire con una cadena de 6 biquads. Cambiar de preset
+sólo mueve los controles del filtro en caliente (pw-cli set-param): no se
+reinicia PipeWire, así que un auricular Bluetooth nunca se desconecta. El
+archivo de configuración se actualiza aparte para el próximo arranque.
+
+El volumen se recuerda por dispositivo (JBL, altavoz interno, ...), pero los
+presets nunca bajan el volumen: mande siempre el valor en vivo del sink por
+defecto, que es lo que muestra el deslizador. El comando `check` verifica el
+arranque en frío sin modificar nada.
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONF_DIR = HOME / ".config/pipewire/pipewire.conf.d"
+CONF = CONF_DIR / "90-shell27-eq.conf"
+STATE = HOME / ".config/shell27/eq-state.json"
+EARBUDS_STATE = HOME / ".config/shell27/earbuds-state.json"
+EQ_NAME = "shell27_eq"
+OUT_NAME = "shell27_eq_out"
+
+FREQS = [100, 250, 1000, 3000, 8000, 10000]
+LABELS = ["bq_lowshelf", "bq_peaking", "bq_peaking", "bq_peaking", "bq_peaking", "bq_highshelf"]
+
+# Ganancias en dB de las 6 bandas para cada preset del panel.
+PRESETS = {
+    "Normal":       [0, 0, 0, 0, 0, 0],
+    "Bass Boost":   [6, 3, 0, 0, 1, 1],
+    "Soft":         [2, 1, 0, -1, -3, -3],
+    "Dynamic":      [4, 2, -1, 1, 2, 3],
+    "Clear":        [-2, -1, 1, 4, 5, 3],
+    "Treble Boost": [-1, 0, 1, 3, 6, 6],
+}
+
+
+def run(args, timeout=8):
+    try:
+        p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           text=True, timeout=timeout)
+        return p.stdout.strip()
+    except Exception:
+        return ""
+
+
+def run_rc(args, timeout=8):
+    try:
+        p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           text=True, timeout=timeout)
+        return p.returncode, p.stdout.strip(), p.stderr.strip()
+    except Exception as e:
+        return 1, "", str(e)
+
+
+def load_state():
+    try:
+        st = json.loads(STATE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    # Migración desde la versión de seis sinks (physicalVolume -> presetVolume).
+    if st.get("presetVolume") is None and st.get("physicalVolume") is not None:
+        st["presetVolume"] = st["physicalVolume"]
+        st["presetMuted"] = st.get("physicalMuted", False)
+    # Memoria por dispositivo. Se deja vacía a propósito: se llena con el volumen
+    # real del sink la primera vez que se use cada dispositivo, no con un JSON
+    # viejo que puede no coincidir con el deslizador del panel.
+    if not isinstance(st.get("deviceVolumes"), dict):
+        st["deviceVolumes"] = {}
+    return st
+
+
+def save_state(st):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def pw_nodes():
+    out = run(["pw-dump"], timeout=8)
+    try:
+        data = json.loads(out)
+    except Exception:
+        return {}, {}
+    by_name, by_id = {}, {}
+    for obj in data:
+        if "Node" not in obj.get("type", ""):
+            continue
+        props = obj.get("info", {}).get("props", {})
+        name, oid = props.get("node.name"), obj.get("id")
+        if name and oid is not None:
+            by_name[name] = {"id": oid, "props": props}
+            by_id[str(oid)] = {"id": oid, "name": name, "props": props}
+    return by_name, by_id
+
+
+def pulse_default_name():
+    m = re.search(r"^Default Sink:\s*(\S+)", run(["pactl", "info"], timeout=6), re.M)
+    return m.group(1) if m else None
+
+
+def node_by_name(name):
+    by_name, _ = pw_nodes()
+    node = by_name.get(name)
+    if node:
+        return {"id": node["id"], "name": name,
+                "description": node["props"].get("node.description", "")}
+    for n, meta in by_name.items():
+        if meta["props"].get("node.description") == name:
+            return {"id": meta["id"], "name": n,
+                    "description": meta["props"].get("node.description", "")}
+    return None
+
+
+def default_sink():
+    # wpctl no fija sinks de filter-chain como default; pactl sí.
+    name = pulse_default_name()
+    if name:
+        node = node_by_name(name)
+        if node:
+            return node
+    status = run(["wpctl", "status"], timeout=6)
+    m = re.search(r"\*\s*(\d+)\.\s+(.+?)\s*\[vol:", status)
+    if not m:
+        return None
+    _, by_id = pw_nodes()
+    node = by_id.get(m.group(1))
+    if not node:
+        return None
+    return {"id": node["id"], "name": node["name"],
+            "description": node["props"].get("node.description", "")}
+
+
+def volume_of(oid):
+    text = run(["wpctl", "get-volume", str(oid)], timeout=5)
+    m = re.search(r"Volume:\s*([0-9.]+)", text)
+    return (float(m.group(1)) if m else 1.0), "MUTED" in text.upper()
+
+
+def set_volume(oid, vol, muted):
+    run(["wpctl", "set-volume", str(oid), f"{max(0.0, min(1.5, vol)):.3f}"], timeout=5)
+    run(["wpctl", "set-mute", str(oid), "1" if muted else "0"], timeout=5)
+
+
+def config_text(preset):
+    gains = PRESETS[preset]
+    nodes = "\n".join(
+        f'                {{ type = builtin name = eq{i + 1} label = {LABELS[i]} '
+        f'control = {{ "Freq" = {FREQS[i]}.0 "Q" = 1.0 "Gain" = {g}.0 }} }}'
+        for i, g in enumerate(gains)
+    )
+    links = "\n".join(
+        f'                {{ output = "eq{i + 1}:Out" input = "eq{i + 2}:In" }}'
+        for i in range(5)
+    )
+    # Sin target.object: WirePlumber enlaza la salida al dispositivo activo.
+    # Así, conectar/desconectar el JBL no necesita recargar el módulo.
+    return f'''# Generado por shell27-eq-ctl. No editar a mano.
+context.modules = [
+{{   name = libpipewire-module-filter-chain
+    flags = [ nofail ]
+    args = {{
+        node.description = "Shell27 EQ"
+        media.name       = "Shell27 EQ: {preset}"
+        filter.graph = {{
+            nodes = [
+{nodes}
+            ]
+            links = [
+{links}
+            ]
+        }}
+        audio.channels = 2
+        audio.position = [ FL FR ]
+        capture.props = {{
+            node.name        = "{EQ_NAME}"
+            node.description = "Shell27 EQ: {preset}"
+            media.class      = Audio/Sink
+            object.register  = true
+            node.virtual     = true
+        }}
+        playback.props = {{
+            node.name        = "{OUT_NAME}"
+            node.passive     = true
+        }}
+    }}
+}}
+]
+'''
+
+
+def write_config(preset):
+    """Actualiza el archivo para el próximo arranque. No reinicia nada."""
+    CONF_DIR.mkdir(parents=True, exist_ok=True)
+    text = config_text(preset)
+    changed = not CONF.exists() or CONF.read_text(encoding="utf-8") != text
+    if changed:
+        CONF.write_text(text, encoding="utf-8")
+    return changed
+
+
+def regenerate():
+    st = load_state()
+    preset = st.get("preset") if st.get("preset") in PRESETS else "Normal"
+    changed = write_config(preset)
+    return changed
+
+
+def restart_pipewire():
+    """Sólo si el módulo no existe (arranque en frío)."""
+    run(["systemctl", "--user", "restart", "pipewire.service"], timeout=20)
+    for _ in range(40):
+        time.sleep(0.2)
+        if EQ_NAME in pw_nodes()[0]:
+            return
+    raise RuntimeError("PipeWire no volvió después de reiniciar")
+
+
+def apply_gains(preset, oid):
+    """Mueve los 6 biquads en caliente. Equivale al set-param de Easy Effects."""
+    pairs = " ".join(f'"eq{i + 1}:Gain" {float(g):.1f}' for i, g in enumerate(PRESETS[preset]))
+    props = "{ params = [ " + pairs + " ] }"
+    rc, out, err = run_rc(["pw-cli", "s", str(oid), "Props", props], timeout=8)
+    if rc != 0:
+        raise RuntimeError(f"no se pudieron aplicar las ganancias: {err or out}")
+    return True
+
+
+def current_gains(oid):
+    out = run(["pw-cli", "e", str(oid), "Props"], timeout=8)
+    pairs = re.findall(r'String "eq\d+:Gain"\s*\n\s*Float\s+([-0-9.]+)', out)
+    return [float(x) for x in pairs[:6]]
+
+
+def sync_earbuds_preset(preset):
+    try:
+        st = json.loads(EARBUDS_STATE.read_text(encoding="utf-8"))
+        st["eqPreset"] = preset
+        EARBUDS_STATE.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def move_streams(target_name):
+    out_id = pw_nodes()[0].get(OUT_NAME, {}).get("id")
+    for line in run(["pactl", "list", "short", "sink-inputs"], timeout=6).splitlines():
+        sid = line.split("\t")[0].strip()
+        # Nunca mover la propia salida del filtro: crearía un bucle.
+        if sid.isdigit() and (out_id is None or int(sid) != out_id):
+            run(["pactl", "move-sink-input", sid, target_name], timeout=4)
+
+
+def current_output_target():
+    """Dispositivo real al que WirePlumber está enviando la salida del filtro."""
+    out = run(["pw-dump"], timeout=8)
+    try:
+        data = json.loads(out)
+    except Exception:
+        return None
+    names = {}
+    for obj in data:
+        if "Node" in obj.get("type", ""):
+            props = obj.get("info", {}).get("props", {})
+            if props.get("node.name"):
+                names[obj.get("id")] = props["node.name"]
+    for obj in data:
+        if "Link" not in obj.get("type", ""):
+            continue
+        info = obj.get("info", {})
+        if names.get(info.get("output-node-id")) != OUT_NAME:
+            continue
+        dst = names.get(info.get("input-node-id"))
+        if dst and dst not in (EQ_NAME, OUT_NAME):
+            return dst
+    return None
+
+
+def choose_physical(st, by_name, cur):
+    name = None
+    if cur and cur.get("name") not in (EQ_NAME, OUT_NAME):
+        name = cur["name"]
+    linked = current_output_target()
+    if name not in by_name and linked in by_name:
+        name = linked
+    saved = st.get("physicalSink")
+    if name not in by_name and saved in by_name:
+        name = saved
+    if name not in by_name:
+        name = next((n for n in by_name if n.startswith("alsa_output.") and n not in
+                     (EQ_NAME, OUT_NAME)), None)
+    if name not in by_name:
+        name = next((n for n in by_name if n not in (EQ_NAME, OUT_NAME)), None)
+    if not name:
+        raise RuntimeError("no se encontró un sink físico válido")
+    return name
+
+
+def resolve_volume(st, physical, live_vol, live_muted):
+    """Devuelve el volumen a aplicar y recuerda el de cada dispositivo.
+
+    En el dispositivo activo manda el valor en vivo del sink (el deslizador del
+    usuario). Al cambiar de dispositivo se recupera su volumen guardado; si no
+    hay uno, se conserva el valor en vivo y se aprende para la próxima vez.
+    """
+    dev = st.setdefault("deviceVolumes", {})
+    previous = st.get("physicalSink")
+    if previous and previous != physical:
+        saved = dev.get(physical)
+        if isinstance(saved, dict) and saved.get("volume") is not None:
+            return float(saved["volume"]), bool(saved.get("muted", False))
+    dev[physical] = {"volume": float(live_vol), "muted": bool(live_muted)}
+    return live_vol, live_muted
+
+
+def remember_volume(st, physical, vol, muted):
+    """Anota el volumen que el usuario tiene ahora, sin resucitar uno viejo."""
+    st.setdefault("deviceVolumes", {})[physical] = {
+        "volume": float(vol), "muted": bool(muted),
+    }
+
+
+def slider_volume(cur, hw, eq, hw_vol, hw_muted, st, physical):
+    """Volumen que ve el usuario: el del sink por defecto, nunca un JSON viejo.
+
+    Al cambiar de Bass Boost a otro preset se copiaba el valor guardado del
+    filtro (o del dispositivo anterior) y el deslizador bajaba. Aquí manda el
+    sink que está usando el panel en este instante.
+    """
+    if cur and cur.get("id") is not None:
+        return volume_of(cur["id"])
+    if hw:
+        return hw_vol, hw_muted
+    if eq:
+        return volume_of(eq["id"])
+    saved = st.get("deviceVolumes", {}).get(physical) or {}
+    if saved.get("volume") is not None:
+        return float(saved["volume"]), bool(saved.get("muted", False))
+    return float(st.get("presetVolume", 1.0)), bool(st.get("presetMuted", False))
+
+
+def cmd_set(preset):
+    if preset not in PRESETS:
+        raise RuntimeError(f"preset desconocido: {preset} (usa: {', '.join(PRESETS)})")
+    st = load_state()
+    cur = default_sink()
+    by_name, _ = pw_nodes()
+    physical = choose_physical(st, by_name, cur)
+    hw = by_name.get(physical)
+    hw_vol, hw_muted = volume_of(hw["id"]) if hw else (1.0, False)
+
+    # Config para el próximo arranque; el audio actual se mueve con set-param.
+    write_config(preset)
+
+    eq = by_name.get(EQ_NAME)
+    restarted = False
+    if not eq:
+        restart_pipewire()
+        by_name, _ = pw_nodes()
+        eq = by_name.get(EQ_NAME)
+        hw = by_name.get(physical)
+        restarted = True
+    if not eq:
+        raise RuntimeError("no apareció el sink shell27_eq")
+
+    # El volumen manda el deslizador del panel, no un valor viejo del JSON.
+    if restarted:
+        cur = default_sink()
+    vol, muted = slider_volume(cur, hw, eq, hw_vol, hw_muted, st, physical)
+    remember_volume(st, physical, vol, muted)
+
+    apply_gains(preset, eq["id"])
+    # Guardar la elección del panel ANTES de tocar volúmenes: un dispositivo
+    # Bluetooth que falla no debe dejar el JSON desincronizado del sonido real.
+    st["preset"] = preset
+    save_state(st)
+    if hw:
+        set_volume(hw["id"], 1.0, False)   # recorrido completo del control
+    set_volume(eq["id"], vol, muted)
+    run(["pactl", "set-default-sink", EQ_NAME], timeout=6)
+    move_streams(EQ_NAME)
+
+    st["preset"] = preset
+    st["physicalSink"] = physical
+    st["presetVolume"] = vol
+    st["presetMuted"] = muted
+    save_state(st)
+    sync_earbuds_preset(preset)
+    print(json.dumps({"ok": True, "preset": preset, "sink": EQ_NAME,
+                      "sinkId": eq["id"], "physicalSink": physical,
+                      "restarted": restarted}, ensure_ascii=False))
+
+
+def cmd_off():
+    st = load_state()
+    by_name, _ = pw_nodes()
+    physical = choose_physical(st, by_name, default_sink())
+    node = by_name.get(physical)
+    eq = by_name.get(EQ_NAME)
+    live = volume_of(eq["id"]) if eq else None
+    if live:
+        # Al apagar, el deslizador del EQ es el volumen que el usuario quiere
+        # seguir usando en el dispositivo físico; nunca uno guardado antiguo.
+        vol, muted = live
+        remember_volume(st, physical, vol, muted)
+    else:
+        saved = st.get("deviceVolumes", {}).get(physical) or {}
+        vol = saved.get("volume", st.get("presetVolume"))
+        muted = saved.get("muted", st.get("presetMuted", False))
+        if vol is None and node:
+            vol, muted = volume_of(node["id"])
+    if eq:
+        apply_gains("Normal", eq["id"])   # dejar el filtro plano
+    write_config("Normal")
+    run(["pactl", "set-default-sink", physical], timeout=6)
+    if node:
+        set_volume(node["id"], float(vol) if vol is not None else 1.0, bool(muted))
+    move_streams(physical)
+    st["preset"] = None
+    st.pop("presetVolume", None)
+    st.pop("presetMuted", None)
+    save_state(st)
+    sync_earbuds_preset("Normal")
+    print(json.dumps({"ok": True, "preset": None, "sink": physical}, ensure_ascii=False))
+
+
+def cmd_boot():
+    """Reaplica el preset guardado al iniciar sesión, sin reiniciar audio."""
+    st = load_state()
+    preset = st.get("preset")
+    if not preset or preset not in PRESETS:
+        print(json.dumps({"ok": True, "skipped": True, "reason": "sin preset guardado"},
+                         ensure_ascii=False))
+        return
+    for _ in range(40):
+        by_name, _ = pw_nodes()
+        if EQ_NAME in by_name and (default_sink() or {}).get("name"):
+            break
+        time.sleep(0.5)
+    write_config(preset)
+    by_name, _ = pw_nodes()
+    eq = by_name.get(EQ_NAME)
+    if not eq:
+        restart_pipewire()
+        by_name, _ = pw_nodes()
+        eq = by_name.get(EQ_NAME)
+    if not eq:
+        raise RuntimeError("no apareció el sink shell27_eq")
+    vol, muted = volume_of(eq["id"])
+    physical = choose_physical(st, by_name, default_sink())
+    hw = by_name.get(physical)
+    vol, muted = resolve_volume(st, physical, vol, muted)
+    apply_gains(preset, eq["id"])
+    set_volume(eq["id"], vol, muted)
+    if hw:
+        set_volume(hw["id"], 1.0, False)
+    run(["pactl", "set-default-sink", EQ_NAME], timeout=6)
+    move_streams(EQ_NAME)
+    st["presetVolume"] = vol
+    st["presetMuted"] = muted
+    st["physicalSink"] = physical
+    save_state(st)
+    print(json.dumps({"ok": True, "applied": True, "preset": preset, "sink": EQ_NAME,
+                      "volume": vol}, ensure_ascii=False))
+
+
+def cmd_check():
+    """Verificación de arranque en frío. No modifica nada; 0 = todo bien."""
+    st = load_state()
+    preset = st.get("preset")
+    cur = default_sink() or {}
+    by_name, _ = pw_nodes()
+    eq = by_name.get(EQ_NAME)
+    linked = current_output_target()
+    lines, fails = [], 0
+
+    def check(ok, label):
+        nonlocal fails
+        lines.append(("✓ " if ok else "✗ ") + label)
+        if not ok:
+            fails += 1
+
+    check(bool(eq), "sink shell27_eq presente")
+    check(CONF.exists(), "configuración del EQ presente")
+    if preset:
+        check(cur.get("name") == EQ_NAME,
+              f"salida por defecto = shell27_eq (real: {cur.get('name')})")
+        runtime = current_gains(eq["id"]) if eq else None
+        check(runtime == [float(g) for g in PRESETS[preset]],
+              f"ganancias del preset {preset} aplicadas")
+        check(bool(linked), f"EQ enlazado a un dispositivo real ({linked or 'ninguno'})")
+    else:
+        check(cur.get("name") != EQ_NAME, "EQ apagado: la salida no es shell27_eq")
+
+    mac = ""
+    try:
+        mac = json.loads(EARBUDS_STATE.read_text(encoding="utf-8")).get("selectedMac", "")
+    except Exception:
+        pass
+    bt = run(["bluetoothctl", "devices", "Connected"], timeout=6).upper().replace(":", "_")
+    connected = bool(mac and mac.upper().replace(":", "_") in bt)
+    lines.append(("✓ " if connected else "· ") +
+                 ("dispositivo Bluetooth conectado" if connected else "sin Bluetooth conectado (no es error)"))
+    print("\n".join(lines))
+    print(json.dumps({"ok": fails == 0, "preset": preset, "device": linked,
+                      "bluetooth": connected, "failures": fails}, ensure_ascii=False))
+    return fails
+
+
+def cmd_status():
+    st = load_state()
+    cur = default_sink() or {}
+    by_name, _ = pw_nodes()
+    eq = by_name.get(EQ_NAME)
+    active = cur.get("name") == EQ_NAME
+    preset = st.get("preset") if active and st.get("preset") in PRESETS else None
+    runtime = current_gains(eq["id"]) if eq else None
+    ok = bool(preset and runtime == [float(g) for g in PRESETS[preset]])
+    print(json.dumps({"ok": True, "active": active, "preset": preset,
+                      "sink": cur.get("name"), "sinkId": cur.get("id"),
+                      "physicalSink": st.get("physicalSink"),
+                      "savedPreset": st.get("preset"), "configured": CONF.exists(),
+                      "runtimeGains": runtime, "runtimeOk": ok,
+                      "deviceVolumes": st.get("deviceVolumes", {}),
+                      "eqSinks": 1}, ensure_ascii=False))
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    try:
+        if cmd == "set" and len(sys.argv) > 2:
+            cmd_set(sys.argv[2])
+        elif cmd == "off":
+            cmd_off()
+        elif cmd == "regenerate":
+            print(json.dumps({"ok": True, "changed": regenerate(), "config": str(CONF)}))
+        elif cmd == "restart":
+            restart_pipewire()
+            print(json.dumps({"ok": True}))
+        elif cmd == "boot":
+            cmd_boot()
+        elif cmd == "check":
+            if cmd_check():
+                sys.exit(1)
+        elif cmd == "status":
+            cmd_status()
+        else:
+            print(json.dumps({"ok": False, "error": "uso: shell27-eq-ctl {set PRESET|off|status|check|regenerate|restart|boot}"}))
+            sys.exit(2)
+    except Exception as e:
+        print(json.dumps({"ok": False, "error": str(e)}))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

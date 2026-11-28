@@ -1,0 +1,133 @@
+ATAJOS DE TECLADO — shell27 + Hyprland
+========================================
+
+Un archivo .txt por cada tecla. Abre el que quieras y ahí está explicado.
+Generado desde ~/.config/hypr/hyprland.lua y ~/.config/hypr/shell27-custom.lua.
+
+IMPORTANTE: Super + B abre Helium. La barra se alterna con Super + Alt + B.
+Modo privado: Super + Alt + G o escribir `Goldberg` en la terminal.
+
+Comandos y mantenimiento
+------------------------
+  • Comandos - shell27.txt   (doctor, restore, GameMode, EQ, Bluetooth, IPC, día a día: hoy/audio/perf)
+  • ESTADO.md                (resumen vivo: commit, doctor, GameMode, audio, MacShell)
+  • Super + G.txt            (atajo y comandos del modo gaming optimizado)
+
+Aplicaciones y shell (22)
+-------------------------
+  • Alt + Tab.txt
+  • Ctrl + Alt + W.txt
+  • Impr Pant.txt
+  • Super + Alt + B.txt
+  • Super + Alt + G.txt
+  • Super + B.txt
+  • Super + E.txt
+  • Super + Enter.txt
+  • Super + Espacio.txt
+  • Super + F1.txt
+  • Super + F5.txt
+  • Super + G.txt
+  • Super + L.txt
+  • Super + Mayús + B.txt
+  • Super + Mayús + E.txt
+  • Super + Mayús + F5.txt
+  • Super + Mayús + O.txt
+  • Super + Mayús + Q.txt
+  • Super + Punto.txt
+  • Super + V.txt
+  • Super + W.txt
+  • Super + Z.txt
+
+Ventanas (26)
+-------------
+  • Alt + F4.txt
+  • Super + A.txt
+  • Super + Alt + Flecha Abajo.txt
+  • Super + Alt + Flecha Arriba.txt
+  • Super + Alt + Flecha Derecha.txt
+  • Super + Alt + Flecha Izquierda.txt
+  • Super + C.txt
+  • Super + Clic derecho (redimensionar).txt
+  • Super + Clic izquierdo (arrastrar).txt
+  • Super + Ctrl + Flecha Abajo.txt
+  • Super + Ctrl + Flecha Arriba.txt
+  • Super + Ctrl + Flecha Derecha.txt
+  • Super + Ctrl + Flecha Izquierda.txt
+  • Super + F.txt
+  • Super + Flecha Abajo.txt
+  • Super + Flecha Arriba.txt
+  • Super + Flecha Derecha.txt
+  • Super + Flecha Izquierda.txt
+  • Super + Mayús + Flecha Abajo.txt
+  • Super + Mayús + Flecha Arriba.txt
+  • Super + Mayús + Flecha Derecha.txt
+  • Super + Mayús + Flecha Izquierda.txt
+  • Super + Mayús + P.txt
+  • Super + P.txt
+  • Super + Q.txt
+  • Super + T.txt
+
+Escritorios (38)
+----------------
+  • Super + 0.txt
+  • Super + 1.txt
+  • Super + 2.txt
+  • Super + 3.txt
+  • Super + 4.txt
+  • Super + 5.txt
+  • Super + 6.txt
+  • Super + 7.txt
+  • Super + 8.txt
+  • Super + 9.txt
+  • Super + Alt + 0.txt
+  • Super + Alt + 1.txt
+  • Super + Alt + 2.txt
+  • Super + Alt + 3.txt
+  • Super + Alt + 4.txt
+  • Super + Alt + 5.txt
+  • Super + Alt + 6.txt
+  • Super + Alt + 7.txt
+  • Super + Alt + 8.txt
+  • Super + Alt + 9.txt
+  • Super + Alt + H.txt
+  • Super + AvPág.txt
+  • Super + H.txt
+  • Super + Mayús + 0.txt
+  • Super + Mayús + 1.txt
+  • Super + Mayús + 2.txt
+  • Super + Mayús + 3.txt
+  • Super + Mayús + 4.txt
+  • Super + Mayús + 5.txt
+  • Super + Mayús + 6.txt
+  • Super + Mayús + 7.txt
+  • Super + Mayús + 8.txt
+  • Super + Mayús + 9.txt
+  • Super + Mayús + AvPág.txt
+  • Super + Mayús + RePág.txt
+  • Super + RePág.txt
+  • Super + Rueda abajo.txt
+  • Super + Rueda arriba.txt
+
+Capturas y rice (6)
+-------------------
+  • Super + Alt + S.txt
+  • Super + Mayús + C.txt
+  • Super + Mayús + R.txt
+  • Super + Mayús + S.txt
+  • Super + Mayús + T.txt
+  • Super + Mayús + W.txt
+
+Teclas de hardware (12)
+-----------------------
+  • Tecla Brillo +.txt
+  • Tecla Brillo -.txt
+  • Tecla Brillo Teclado +.txt
+  • Tecla Brillo Teclado -.txt
+  • Tecla Pausa.txt
+  • Tecla Pista anterior.txt
+  • Tecla Reproducir-Pausa.txt
+  • Tecla Siguiente pista.txt
+  • Tecla Silenciar.txt
+  • Tecla Silenciar Mic.txt
+  • Tecla Volumen +.txt
+  • Tecla Volumen -.txt

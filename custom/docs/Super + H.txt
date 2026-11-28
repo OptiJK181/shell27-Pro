@@ -1,0 +1,8 @@
+Super + H
+=========
+
+Envía la ventana activa al espacio especial 'magic' (como un cajón donde guardar ventanas).
+
+Fuente: hyprland.lua:330
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

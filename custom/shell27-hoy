@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# shell27-hoy — resumen de un vistazo para el día a día. Sólo lee.
+# No ejecuta el doctor (ese ya corre en el timer); muestra su último resultado.
+set -u
+BIN="$HOME/.local/bin"
+STATE="$HOME/.local/state/shell27"
+DOCTOR="$STATE/last-doctor.log"
+LOG="$STATE/shell27.log"
+
+printf '=== HOY — shell27 ===\n'
+printf 'Hora            : %s\n' "$(date '+%F %T %Z')"
+last_start=$(grep -n 'shell27-start: starting qs' "$LOG" 2>/dev/null | tail -1 | cut -d: -f1)
+if [ -n "$last_start" ]; then
+    printf 'Último arranque : %s\n' "$(sed -n "${last_start}p" "$LOG" | awk '{print $1, $2}')"
+fi
+printf 'Kernel          : %s\n' "$(uname -r)"
+
+printf '\nSHELL\n-----\n'
+printf 'quickshell      : %s (retenido)\n' "$(pacman -Q quickshell 2>/dev/null | awk '{print $2}')"
+printf 'qs / capas      : %s · macbar=%s macdock=%s\n' \
+    "$(pgrep -xc qs 2>/dev/null || echo 0)" \
+    "$(hyprctl layers 2>/dev/null | grep -c 'namespace: macbar')" \
+    "$(hyprctl layers 2>/dev/null | grep -c 'namespace: macdock')"
+printf 'configerrors    : %s\n' "$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d' | wc -l)"
+printf 'updates         : %s pendiente(s)\n' "$(pacman -Qu 2>/dev/null | wc -l)"
+
+printf '\nSALUD\n-----\n'
+if [ -f "$DOCTOR" ]; then
+    printf 'último doctor   : %s\n' "$(grep '^RESUMEN:' "$DOCTOR" 2>/dev/null | tail -1)"
+else
+    printf 'último doctor   : (sin ejecutar todavía)\n'
+fi
+printf 'timer salud     : %s · próxima: %s\n' \
+    "$(systemctl --user is-active shell27-health-check.timer 2>/dev/null || echo '?')" \
+    "$(systemctl --user list-timers shell27-health-check.timer --no-legend 2>/dev/null | awk 'NR==1 {print $1, $2, $3}')"
+printf 'unidades fallidas: %s\n' "$(systemctl --user --failed --no-legend 2>/dev/null | wc -l)"
+
+printf '\nAUDIO / BLUETOOTH\n-----------------\n'
+printf 'sink            : %s\n' "$(pactl get-default-sink 2>/dev/null || echo '?')"
+printf 'volumen         : %s\n' "$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -1)"
+printf 'EQ              : %s\n' "$($BIN/shell27-eq-check 2>/dev/null | tail -1 | cut -c1-90)"
+paired=$(timeout 8 bluetoothctl devices Paired 2>/dev/null </dev/null | wc -l)
+connected=0; names=''
+while read -r _ mac name; do
+    [ -n "$mac" ] || continue
+    if [ "$(timeout 5 busctl get-property org.bluez "/org/bluez/hci0/dev_${mac//:/_}" org.bluez.Device1 Connected 2>/dev/null | awk '{print $2}')" = true ]; then
+        connected=$((connected + 1)); names="$names${name:-?} "
+    fi
+done < <(timeout 8 bluetoothctl devices Paired 2>/dev/null </dev/null)
+printf 'Bluetooth       : %s/%s conectados (%s)\n' "$connected" "$paired" "${names:-ninguno}"
+
+printf '\nMODO / ATAJOS\n-------------\n'
+printf 'gaming          : %s\n' "$($BIN/shell27-gamemode status 2>/dev/null)"
+printf 'Goldberg        : %s\n' "$(timeout 5 "$BIN/goldberg" status 2>/dev/null | head -1)"
+printf 'atajos          : %s\n' "$HOME/Escritorio/Atajos de teclado"

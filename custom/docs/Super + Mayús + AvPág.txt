@@ -1,0 +1,8 @@
+Super + Mayús + AvPág
+=====================
+
+Mueve la ventana activa al escritorio siguiente sin cambiar de escritorio.
+
+Fuente: hyprland.lua:327
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

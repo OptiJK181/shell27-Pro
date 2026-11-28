@@ -1,0 +1,8 @@
+Super + Mayús + R
+=================
+
+Inicia o detiene una grabación de vídeo con gpu-screen-recorder.
+
+Fuente: hyprland.lua:357
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

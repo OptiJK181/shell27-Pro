@@ -1,0 +1,8 @@
+Super + Mayús + Flecha Izquierda
+================================
+
+Mueve la ventana activa hacia la izquierda, intercambiándola con la que estuviera allí.
+
+Fuente: hyprland.lua:303-306
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

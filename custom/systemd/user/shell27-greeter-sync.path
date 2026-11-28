@@ -1,0 +1,10 @@
+[Unit]
+Description=Sincronizar el greeter cuando cambian los ajustes de shell27
+
+[Path]
+PathChanged=/home/drew/.config/macbar/settings.json
+PathChanged=/home/drew/.config/macdock/settings.json
+Unit=shell27-greeter-sync.service
+
+[Install]
+WantedBy=paths.target

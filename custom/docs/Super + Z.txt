@@ -1,0 +1,8 @@
+Super + Z
+=========
+
+Abre o cierra la ventana de Ajustes de shell27 (barra, dock, apariencia, etc.).
+
+Fuente: shell27-custom.lua (capa shell27):41
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + Punto (.)
+=================
+
+Abre el selector de emojis de shell27.
+
+Fuente: shell27-custom.lua (capa shell27):45
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

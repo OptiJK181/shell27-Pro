@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# shell27 - reconexión automática genérica de Bluetooth para el día a día.
+# Conecta todo dispositivo emparejado, de confianza, no bloqueado y no excluido.
+# No reinicia Bluetooth ni PipeWire. Funciona con JBL, TV, auriculares, mouse, etc.
+# Tras un fallo NO vuelve a intentarlo: espera a que lo emparejes/conectes a mano
+# (se detecta solo) o a que ejecutes `shell27-bluetooth-autoconnect now`.
+# Commands: [connect] | now | status | on | off | skip MAC... | unskip MAC... | rearm MAC...
+set -uo pipefail
+
+ADAPTER="/org/bluez/hci0"
+RUNTIME="$HOME/.local/state/shell27"
+DISABLED="$RUNTIME/bluetooth-autoconnect.disabled"
+SKIP="$RUNTIME/bluetooth-autoconnect.skip"
+LOG="$RUNTIME/bluetooth-autoconnect.log"
+RETRY="$RUNTIME/bluetooth-autoconnect.retry"
+
+log() {
+    mkdir -p "$RUNTIME"
+    printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"
+    tail -n 50 "$LOG" > "$LOG.tmp" 2>/dev/null && mv "$LOG.tmp" "$LOG" || true
+}
+
+devpath() { printf '%s/dev_%s' "$ADAPTER" "${1//:/_}"; }
+prop() {
+    busctl get-property org.bluez "$(devpath "$1")" org.bluez.Device1 "$2" 2>/dev/null | awk '{print $2}'
+}
+is_connected() { [ "$(prop "$1" Connected)" = true ]; }
+is_skipped() { grep -Fxq "$1" "$SKIP" 2>/dev/null; }
+
+# Un solo intento por dispositivo. Si falla, queda marcado y NO se reintenta
+# automáticamente: se desbloquea al conectarlo a mano (is_connected) o con `now`.
+is_given_up() { grep -q "^$1 " "$RETRY" 2>/dev/null; }
+retry_fail() {
+    local mac=$1
+    { [ -f "$RETRY" ] && grep -v "^$mac " "$RETRY"; printf '%s %s giveup\n' "$mac" "$(date +%s)"; } > "$RETRY.tmp"
+    mv "$RETRY.tmp" "$RETRY"
+}
+retry_clear() {
+    local mac=$1
+    grep -v "^$mac " "$RETRY" 2>/dev/null > "$RETRY.tmp" || true
+    mv "$RETRY.tmp" "$RETRY"
+}
+
+paired_devices() {
+    bluetoothctl devices Paired 2>/dev/null </dev/null | awk '/^Device / {print $2}'
+}
+device_name() {
+    bluetoothctl devices Paired 2>/dev/null </dev/null | awk -v m="$1" '$2 == m { $1=""; $2=""; sub(/^  /, ""); print; exit }'
+}
+
+force=${2:-0}
+do_connect() {
+    [ -f "$DISABLED" ] && exit 0
+    touch "$SKIP" "$RETRY"
+
+    # Esperar a que bluez tenga el adaptador encendido (hasta ~30 s).
+    local i
+    for i in $(seq 1 30); do
+        busctl get-property org.bluez "$ADAPTER" org.bluez.Adapter1 Powered 2>/dev/null \
+            | grep -qx 'b true' && break
+        sleep 1
+    done
+
+    bluetoothctl pairable on >/dev/null 2>&1 </dev/null || true
+
+    local mac name
+    while IFS= read -r mac; do
+        [ -n "$mac" ] || continue
+        is_skipped "$mac" && continue
+        [ "$(prop "$mac" Paired)" = true ] || continue
+        [ "$(prop "$mac" Trusted)" = true ] || continue
+        [ "$(prop "$mac" Blocked)" = true ] && continue
+        if is_connected "$mac"; then
+            retry_clear "$mac"
+            continue
+        fi
+        if [ "$force" -ne 1 ] && is_given_up "$mac"; then
+            continue
+        fi
+
+        name=$(device_name "$mac")
+        out=$(timeout 12 bluetoothctl connect "$mac" 2>&1 </dev/null) || true
+        sleep 1
+        if is_connected "$mac"; then
+            retry_clear "$mac"
+            log "conectado: $mac ${name:-dispositivo Bluetooth}"
+        else
+            reason=$(printf '%s\n' "$out" | grep -iE 'Failed to connect|Error' | tail -1 \
+                     | sed -E 's/^.*Failed to connect: //; s/^.*org\.bluez\.Error\.//')
+            retry_fail "$mac"
+            log "no disponible: $mac ${name:-dispositivo Bluetooth}${reason:+ ($reason)} — no reintentaré; empareja el dispositivo o usa 'shell27-bluetooth-autoconnect now'"
+        fi
+    done < <(paired_devices)
+    exit 0
+}
+
+case "${1:-connect}" in
+    connect) do_connect ;;
+    now) force=1; do_connect ;;
+    status)
+        printf 'auto-conexión Bluetooth: %s\n' "$([ -f "$DISABLED" ] && echo pausada || echo activa)"
+        while IFS= read -r mac; do
+            name=$(device_name "$mac")
+            if is_connected "$mac"; then state=conectado; else state=desconectado; fi
+            [ "$(prop "$mac" Trusted)" = true ] && trust=confianza || trust=sin-confianza
+            if is_skipped "$mac"; then skip=excluido; else skip=incluido; fi
+            if is_given_up "$mac"; then espera='bloqueado (empareja o usa now)'; else espera='listo'; fi
+            printf '  %-20s %-24s %-12s %-14s %-11s %s\n' "$mac" "${name:-sin-nombre}" "$state" "$trust" "$skip" "$espera"
+        done < <(paired_devices)
+        printf 'Pairable: %s\n' "$(busctl get-property org.bluez "$ADAPTER" org.bluez.Adapter1 Pairable 2>/dev/null || echo '?')"
+        ;;
+    off) : > "$DISABLED"; log "auto-conexión pausada manualmente"; echo "auto-conexión Bluetooth pausada" ;;
+    on)  rm -f "$DISABLED"; log "auto-conexión reactivada manualmente"; echo "auto-conexión Bluetooth activa" ;;
+    skip)
+        touch "$SKIP"; shift
+        for mac in "$@"; do
+            grep -Fxq "$mac" "$SKIP" 2>/dev/null || printf '%s\n' "$mac" >> "$SKIP"
+        done
+        echo "excluidos de auto-conexión: $(tr '\n' ' ' < "$SKIP" | sed 's/ $//')"
+        ;;
+    unskip)
+        touch "$SKIP"; shift
+        for mac in "$@"; do
+            awk -v m="$mac" '$0 != m' "$SKIP" > "$SKIP.tmp" && mv "$SKIP.tmp" "$SKIP"
+        done
+        echo "excluidos de auto-conexión: $(tr '\n' ' ' < "$SKIP" | sed 's/ $//')"
+        ;;
+    rearm)
+        shift
+        for mac in "$@"; do
+            retry_clear "$mac"
+            log "dispositivo rearmado para auto-conexión: $mac"
+        done
+        echo "listos para conectar: $(printf '%s ' "$@" | sed 's/ $//')"
+        ;;
+    *) echo "Uso: shell27-bluetooth-autoconnect [connect|now|status|on|off|skip MAC...|unskip MAC...|rearm MAC...]"; exit 2 ;;
+esac

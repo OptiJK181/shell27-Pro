@@ -1,0 +1,8 @@
+Super + Alt + H
+===============
+
+Muestra u oculta el espacio especial 'magic' para recuperar las ventanas guardadas.
+
+Fuente: hyprland.lua:331
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + V
+=========
+
+Abre el historial del portapapeles de shell27 para volver a pegar algo copiado antes.
+
+Fuente: shell27-custom.lua (capa shell27):44
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

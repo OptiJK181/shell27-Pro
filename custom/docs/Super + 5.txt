@@ -1,0 +1,8 @@
+Super + 5
+=========
+
+Va al escritorio 5.
+
+Fuente: hyprland.lua:319-321
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

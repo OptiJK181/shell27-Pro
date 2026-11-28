@@ -1,0 +1,8 @@
+Super + 0
+=========
+
+Va al escritorio 10. La tecla 0 corresponde al décimo escritorio.
+
+Fuente: hyprland.lua:319-321
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

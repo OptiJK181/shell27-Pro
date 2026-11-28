@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Goldberg · Helium incógnito
+Comment=Showcase en un Helium aislado y privado
+Exec=/opt/helium-browser-bin/helium --incognito --no-first-run --new-window file:///home/drew/.local/share/shell27-custom/goldberg/showcase.html
+Icon=helium
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=false
+NoDisplay=false

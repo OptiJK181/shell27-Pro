@@ -1,0 +1,10 @@
+[Unit]
+Description=shell27 - doctor diario del perfil
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=1h
+Unit=shell27-health-check.service
+
+[Install]
+WantedBy=timers.target

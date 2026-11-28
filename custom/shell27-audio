@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# shell27-audio — mando único de audio para el día a día (sin reiniciar PipeWire).
+#   shell27-audio status            resumen de salida, volumen, EQ y Bluetooth
+#   shell27-audio eq PRESET         aplica un preset del EQ real
+#   shell27-audio output SINK       fija la salida (shell27_eq por defecto)
+#   shell27-audio mute|unmute       silencia / restaura el volumen
+set -u
+BIN="$HOME/.local/bin"
+
+case "${1:-status}" in
+status)
+    printf 'sink       : %s\n' "$(pactl get-default-sink 2>/dev/null || echo '?')"
+    printf 'volumen    : %s  mute=%s\n' \
+        "$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -1)" \
+        "$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | awk '{print $2}')"
+    printf 'EQ         : %s\n' "$($BIN/shell27-eq-check 2>/dev/null | tail -1 | cut -c1-100)"
+    printf 'dispositivos de audio:\n'
+    pactl list short sinks 2>/dev/null | awk '{printf "  %s\n", $2}'
+    printf 'Bluetooth  : '
+    timeout 8 bluetoothctl devices Connected 2>/dev/null </dev/null | awk 'NF {printf "%s ", $4}' || true
+    echo
+    ;;
+eq)
+    [ -n "${2:-}" ] || { echo "uso: $0 eq PRESET" >&2; exit 2; }
+    exec "$BIN/shell27-eq-ctl" set "$2"
+    ;;
+output)
+    sink=${2:-shell27_eq}
+    if pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -Fxq "$sink"; then
+        pactl set-default-sink "$sink" && printf 'salida -> %s\n' "$sink"
+    else
+        printf 'no existe el sink %s\n' "$sink" >&2
+        exit 2
+    fi
+    ;;
+mute)
+    pactl set-sink-mute @DEFAULT_SINK@ 1 && echo 'silenciado'
+    ;;
+unmute)
+    pactl set-sink-mute @DEFAULT_SINK@ 0 && echo 'volumen restaurado'
+    ;;
+*)
+    echo "uso: $0 status|eq PRESET|output SINK|mute|unmute" >&2
+    exit 2
+    ;;
+esac

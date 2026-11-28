@@ -1,0 +1,8 @@
+Super + E
+=========
+
+Abre Thunar, el gestor de archivos. No lo confundas con Super + Mayús + E (modo eco).
+
+Fuente: hyprland.lua:285
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vesktop
+Comment=Discord con Wayland nativo y GPU (shell27)
+Exec=/home/drew/.local/bin/vesktop %U
+Icon=vesktop
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupWMClass=vesktop

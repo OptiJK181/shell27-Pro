@@ -1,0 +1,19 @@
+# shell27 environment. shell27-start reads this file before it starts the shell.
+# One "export NAME=value" per line; remove the # to use a line.
+
+# Icon theme for the Dock and Spotlight. MacOS-Like-Dark es el tema macOS oscuro que usamos.
+export QS_ICON_THEME=MacOS-Like-Dark
+
+# Qt theming through qt6ct (only if you installed and configured it; it then also decides the icon theme)
+#export QT_QPA_PLATFORMTHEME=qt6ct
+
+# Older graphics (old Intel / AMD, some laptops): if the shell is slow or draws wrongly, try these one at a time
+#export QSG_RHI_BACKEND=opengl        # use OpenGL, not Vulkan
+#export QSG_RENDER_LOOP=basic         # simpler render loop
+#export QT_QUICK_BACKEND=software     # last resort: software drawing (no Liquid Glass)
+export QT_LOGGING_RULES="*.debug=false;quickshell.wayland.screencopy.hyprland.warning=false;qt.qpa.services.warning=false"
+
+# Menos fragmentación de memoria en un proceso Qt que corre todo el día (no cambia el render).
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export VDPAU_DRIVER=va_gl
+export LIBVA_DRIVER_NAME=iHD

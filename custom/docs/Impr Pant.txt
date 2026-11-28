@@ -1,0 +1,8 @@
+Impr Pant (Print)
+=================
+
+Captura una región de la pantalla con shell27.
+
+Fuente: shell27-custom.lua (capa shell27):51
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

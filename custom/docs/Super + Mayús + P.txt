@@ -1,0 +1,8 @@
+Super + Mayús + P
+=================
+
+Fija o desfija la ventana activa para que quede siempre por encima de las demás.
+
+Fuente: hyprland.lua:291
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + C
+=========
+
+Centra la ventana flotante activa en la pantalla.
+
+Fuente: hyprland.lua:288
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.
