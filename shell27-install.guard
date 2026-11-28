@@ -555,6 +555,11 @@ PY
     grep -q 'is_uninstall' "$CUSTOM/shell27-install.guard" \
         && ok "desinstalación segura (no reaplica ni borra el recuperador)" \
         || bad "falta el manejo de --uninstall en el guard"
+    if [ -d "$CUSTOM/base-installer" ] || [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
+        ok "base local disponible para shell27-recover"
+    else
+        bad "falta la base local para shell27-recover"
+    fi
 
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         errs=$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')
@@ -591,6 +596,12 @@ if [ "$is_uninstall" = 1 ]; then
     echo "==> shell27: bajando el shell antes de desinstalar"
     pkill -f 'shell27-start shell27' 2>/dev/null || true
     pkill -f 'qs -c shell27' 2>/dev/null || true
+    # El instalador original borra esta carpeta al desinstalar: guardarla antes.
+    if [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
+        rm -rf "$CUSTOM/base-installer"
+        cp -a "$HOME/.local/share/shell27/shell27-installer" "$CUSTOM/base-installer"
+        echo "==> shell27: base local respaldada en $CUSTOM/base-installer"
+    fi
 fi
 # El doctor debe leer el tema desde gtk/settings.ini y no de una sesión antigua.
 unset QS_ICON_THEME QT_QPA_PLATFORMTHEME
@@ -598,6 +609,13 @@ set +e
 "$UPSTREAM" --no-autostart --no-rules --no-services --no-auto-update --no-gui --yes "${args[@]}"
 rc=$?
 set -e
+
+# Toda instalación deja una copia estable dentro del maestro, para que un
+# --uninstall posterior no nos deje sin base offline.
+if [ "$is_uninstall" = 0 ] && [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
+    rm -rf "$CUSTOM/base-installer"
+    cp -a "$HOME/.local/share/shell27/shell27-installer" "$CUSTOM/base-installer"
+fi
 
 if [ "$is_uninstall" = 1 ]; then
     # El instalador borra el symlink de ~/.local/bin/shell27-install y deja

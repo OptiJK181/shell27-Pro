@@ -1,18 +1,43 @@
 #!/usr/bin/env bash
-# shell27-recover: volver a este perfil desde la copia LOCAL, sin GitHub ni red.
-# Úsalo después de borrar/cambiar el shell: reinstala la base, reaplica todos
-# los parches (restore.sh) y termina con el doctor.
+# shell27-recover: volver a este perfil desde la copia LOCAL cuando exista.
+# Si el uninstall del proyecto borró la copia base, usa el respaldo dentro del
+# maestro; si tampoco está, instala una vez desde GitHub y la guarda para la
+# próxima. Después reaplica restore.sh + patch-*.py y termina con el doctor.
 set -euo pipefail
 
 CUSTOM="$HOME/.local/share/shell27-custom"
-BASE="$HOME/.local/share/shell27/shell27-installer"
+STATE_BASE="$HOME/.local/share/shell27/shell27-installer"
+MASTER_BASE="$CUSTOM/base-installer"
 GUARD="$HOME/.local/bin/shell27-install"
 
-[ -d "$BASE" ] || { echo "shell27-recover: falta la copia base en $BASE" >&2; exit 1; }
 [ -x "$GUARD" ] || { echo "shell27-recover: falta $GUARD" >&2; exit 1; }
 [ -x "$CUSTOM/restore.sh" ] || { echo "shell27-recover: falta el maestro restore.sh" >&2; exit 1; }
 
-echo "==> shell27-recover: reinstalando desde la copia local"
-SHELL27_FROM_DIR="$BASE" "$GUARD"
+if [ -d "$STATE_BASE" ]; then
+    BASE="$STATE_BASE"
+    ORIGEN="copia local de shell27"
+elif [ -d "$MASTER_BASE" ]; then
+    BASE="$MASTER_BASE"
+    ORIGEN="respaldo dentro del maestro"
+else
+    BASE=""
+    ORIGEN="GitHub (una sola vez; luego se guarda la base)"
+fi
+
+echo "==> shell27-recover: reinstalando desde $ORIGEN"
+if [ -n "$BASE" ]; then
+    SHELL27_FROM_DIR="$BASE" "$GUARD"
+else
+    "$GUARD"
+fi
+
+# Dejar siempre una copia estable dentro del maestro: el instalador original
+# borra ~/.local/share/shell27/shell27-installer en cada --uninstall.
+if [ -d "$STATE_BASE" ]; then
+    rm -rf "$MASTER_BASE"
+    cp -a "$STATE_BASE" "$MASTER_BASE"
+    echo "==> shell27-recover: base guardada en $MASTER_BASE"
+fi
+
 echo "==> shell27-recover: verificando perfil"
 "$GUARD" --doctor
