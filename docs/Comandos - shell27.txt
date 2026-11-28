@@ -271,6 +271,15 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
   El doctor verifica el tema maestro, el instalado, el theme por defecto y que
   el reaplicador no tenga clave escrita. No se edita limine.conf a mano.
 
+── BORRAR SHELL27 PARA PROBAR OTRO ───────────────────────────────
+  shell27-install --uninstall --yes
+      Baja el shell, quita su autostart y sus atajos de Hyprland, y NO
+      reaplica el perfil. Conserva tu maestro, la base local, los envoltorios
+      y el recuperador. Después instala el otro shell normalmente.
+
+  shell27-recover
+      Un solo comando para volver a este perfil cuando quieras.
+
 ── PROBAR OTRO SHELL Y VOLVER ───────────────────────────────────
   No borres ~/.local/share/shell27-custom  (maestro de todos los cambios)
   ni ~/.local/share/shell27               (base local para reinstalar).

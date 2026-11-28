@@ -44,6 +44,11 @@ for a in "$@"; do
     [ "$a" = "--update" ] && is_update=1
 done
 
+is_uninstall=0
+for a in "$@"; do
+    [ "$a" = "--uninstall" ] && is_uninstall=1
+done
+
 # Snapshot automático antes de cualquier instalación/actualización (nunca en --doctor).
 if [ "$is_doctor" = 0 ]; then
     snap_desc="pre-shell27-update-$(date +%Y%m%d-%H%M%S)"
@@ -547,6 +552,9 @@ PY
         && ok "reaplicador Plymouth sin clave guardada" || bad "falta el reaplicador Plymouth o guarda una clave"
     [ -x "$HOME/.local/bin/shell27-recover" ] && grep -q 'SHELL27_FROM_DIR' "$CUSTOM/shell27-recover" \
         && ok "recuperación offline (shell27-recover) disponible" || bad "falta shell27-recover"
+    grep -q 'is_uninstall' "$CUSTOM/shell27-install.guard" \
+        && ok "desinstalación segura (no reaplica ni borra el recuperador)" \
+        || bad "falta el manejo de --uninstall en el guard"
 
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         errs=$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')
@@ -577,12 +585,53 @@ for f in "${SETTINGS[@]}"; do
 done
 
 echo "==> shell27-install: perfil protegido (hyprland.lua y ajustes a salvo)"
+# Si vamos a desinstalar, bajar primero nuestro shell para que no reescriba
+# la configuración mientras el instalador la está moviendo.
+if [ "$is_uninstall" = 1 ]; then
+    echo "==> shell27: bajando el shell antes de desinstalar"
+    pkill -f 'shell27-start shell27' 2>/dev/null || true
+    pkill -f 'qs -c shell27' 2>/dev/null || true
+fi
 # El doctor debe leer el tema desde gtk/settings.ini y no de una sesión antigua.
 unset QS_ICON_THEME QT_QPA_PLATFORMTHEME
 set +e
 "$UPSTREAM" --no-autostart --no-rules --no-services --no-auto-update --no-gui --yes "${args[@]}"
 rc=$?
 set -e
+
+if [ "$is_uninstall" = 1 ]; then
+    # El instalador borra el symlink de ~/.local/bin/shell27-install y deja
+    # nuestro módulo de Hyprland apuntando a un shell que ya no está. Reponer
+    # el envoltorio y el recuperador, y desactivar sólo nuestros bloques.
+    install -m 755 "$CUSTOM/shell27-install.guard" "$BIN/shell27-install"
+    install -m 755 "$CUSTOM/shell27-recover" "$BIN/shell27-recover"
+    python3 - "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/hypr/hypridle.conf" <<'PY'
+import sys
+from pathlib import Path
+
+hl, idle = (Path(p) for p in sys.argv[1:])
+if hl.exists():
+    s = hl.read_text()
+    blocks = [
+        ('-- >>> shell27 personalizado >>>', '-- <<< shell27 personalizado <<<'),
+        ('-- >>> personalizaciones restauradas >>>', '-- <<< personalizaciones restauradas <<<'),
+    ]
+    for begin, end in blocks:
+        while begin in s and end in s:
+            i = s.index(begin)
+            j = s.index(end, i) + len(end)
+            s = s[:i] + s[j:]
+    s = "\n".join(l for l in s.splitlines() if 'require("shell27-custom")' not in l).rstrip() + "\n"
+    hl.write_text(s)
+if idle.exists():
+    lines = idle.read_text().splitlines()
+    idle.write_text("\n".join(l for l in lines if 'shell27-lock' not in l).rstrip() + "\n")
+PY
+    rm -rf "$SNAP"
+    echo "==> shell27 desinstalado: el maestro sigue en $CUSTOM"
+    echo "==> para volver cuando quieras: shell27-recover"
+    exit "$rc"
+fi
 
 clean_pins() {
     # El snapshot se toma ANTES de restore.sh: sin esto, la restauración final
