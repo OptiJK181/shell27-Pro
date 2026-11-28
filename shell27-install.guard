@@ -298,6 +298,10 @@ doctor_checks() {
         && ok "todos los comandos documentados en Atajos de teclado" || bad "falta el doc de comandos"
     grep -q 'Comandos - shell27.txt' "$HOME/Escritorio/Atajos de teclado/00 - ÍNDICE.txt" \
         && ok "índice de atajos enlaza los comandos" || bad "el índice no enlaza el doc de comandos"
+    grep -q 'Personalización tipo Apple' "$CUSTOM/README.md" \
+        && grep -q 'MacOS-Like-Dark' "$CUSTOM/README.md" \
+        && grep -q 'motion blur' "$CUSTOM/README.md" \
+        && ok "README con personalización tipo Apple" || bad "falta la sección Apple en el README"
     grep -q 'VaapiVideoDecoder' "$HOME/.config/helium-browser-flags.conf" \
         && grep -q 'enable-gpu-rasterization' "$HOME/.config/helium-browser-flags.conf" \
         && grep -q 'enable-zero-copy' "$HOME/.config/helium-browser-flags.conf" \
