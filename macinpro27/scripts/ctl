@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Enciende/apaga MacInPro27 sin editar hyprland.lua ni reiniciar.
+set -euo pipefail
+
+NAME="MacInPro27"
+CFG="$HOME/.config/quickshell/$NAME"
+KEYFILE="$HOME/.config/macinpro27/keys.txt"
+
+say() { printf '[macinpro27] %s\n' "$*"; }
+die() { printf '[macinpro27] ERROR: %s\n' "$*" >&2; exit 1; }
+running() { pgrep -af '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' >/dev/null 2>&1; }
+
+bind_add() {
+  hyprctl eval "hl.bind(\"$1\", hl.dsp.exec_cmd(\"$2\"))" >/dev/null 2>&1 || true
+}
+bind_all() {
+  bind_add "SUPER + E" "thunar"
+  bind_add "SUPER + SHIFT + E" "echo 'macinpro27 vivo' >/tmp/macinpro27-echo.txt"
+  bind_add "SUPER + G" "qs -c $NAME ipc call gaming toggle"
+  bind_add "SUPER + B" "helium-browser"
+  bind_add "SUPER + ALT + B" "qs -c $NAME ipc call bar toggle"
+  bind_add "SUPER + ALT + G" "goldberg toggle"
+}
+bind_remove() {
+  for k in "SUPER + E" "SUPER + SHIFT + E" "SUPER + G" "SUPER + B" "SUPER + ALT + B" "SUPER + ALT + G"; do
+    hyprctl eval "hl.unbind(\"$k\")" >/dev/null 2>&1 || true
+  done
+}
+restore_binds() {
+  bind_add "SUPER + E" "thunar"
+  bind_add "SUPER + B" "gtk-launch helium"
+  bind_add "SUPER + G" "qs -c shell27 ipc call gaming toggle"
+}
+
+start_shell() {
+  [ -f "$CFG/shell.qml" ] || die "no está instalado; corre macinpro27-install"
+  if running; then
+    say "ya está encendido"
+  else
+    say "arrancando $NAME"
+    ( set -a; . "$HOME/.config/macinpro27/env" 2>/dev/null || true; set +a
+      setsid -f qs -c "$NAME" >"$HOME/.cache/macinpro27/qs.log" 2>&1 )
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      running && break
+      sleep 0.3
+    done
+  fi
+  bind_all
+  : > "$KEYFILE"
+  say "encendido. Super+E Thunar, Super+Shift+E eco, Super+G juegos, Super+B Helium, Super+Alt+B barra, Super+Alt+G Goldberg"
+}
+
+stop_shell() {
+  bind_remove
+  pkill -f '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' 2>/dev/null || true
+  restore_binds
+  rm -f "$KEYFILE"
+  say "apagado; atajos originales restaurados, sin reiniciar"
+}
+
+case "${1:-status}" in
+  on|start) start_shell ;;
+  off|stop) stop_shell ;;
+  toggle) if running; then stop_shell; else start_shell; fi ;;
+  status)
+    if running; then say "encendido (pid $(pgrep -af '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' | awk '{print $1}' | tr '\n' ' '))"; else say "apagado"; fi
+    [ -f "$KEYFILE" ] && say "atajos inyectados" || say "atajos no inyectados" ;;
+  doctor) exec "$HOME/.local/bin/macinpro27-doctor" "${@:2}" ;;
+  *) die "uso: macinpro27-ctl {on|off|toggle|status|doctor}" ;;
+esac

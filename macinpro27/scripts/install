@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Instalador limpio de MacInPro27. No usa sudo, systemd, red ni reinicio.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+BASE="$ROOT/base-shell27"
+DST="${MACINPRO27_QML:-$HOME/.config/quickshell/MacInPro27}"
+CFG="$HOME/.config/macinpro27"
+DATA="$HOME/.local/share/macinpro27"
+BIN="$HOME/.local/bin"
+
+say() { printf '[macinpro27] %s\n' "$*"; }
+die() { printf '[macinpro27] ERROR: %s\n' "$*" >&2; exit 1; }
+
+command -v qs >/dev/null || die "falta qs"
+command -v hyprctl >/dev/null || die "falta hyprctl"
+command -v rsync >/dev/null || die "falta rsync"
+command -v python3 >/dev/null || die "falta python3"
+[ -f "$BASE/shell.qml" ] || die "no está la semilla shell27 en $BASE"
+
+case "${1:-install}" in
+  install|reinstall)
+    say "copiando semilla shell27 al config aislado"
+    mkdir -p "$DST" "$CFG" "$DATA" "$BIN"
+    rsync -a --delete "$BASE/" "$DST/"
+
+    say "parcheando rutas y comportamientos"
+    MACINPRO27_QML="$DST" python3 "$HERE/patch.py"
+
+    say "preparando ajustes separados"
+    mkdir -p "$CFG/macbar" "$CFG/macdock" "$CFG/macwidgets" "$CFG/macshell" \
+             "$DATA/airdrop" "$DATA/sounds" "$DATA/state" "$HOME/.cache/macinpro27"
+    for pair in \
+      "$HOME/.config/macbar/settings.json:$CFG/macbar/settings.json" \
+      "$HOME/.config/macdock/settings.json:$CFG/macdock/settings.json" \
+      "$HOME/.config/macdock/pinned.json:$CFG/macdock/pinned.json" \
+      "$HOME/.config/macwidgets/settings.json:$CFG/macwidgets/settings.json" \
+      "$HOME/.config/macshell/widgets.json:$CFG/macshell/widgets.json"; do
+      src="${pair%%:*}"; dst="${pair##*:}"
+      [ -f "$src" ] && [ ! -e "$dst" ] && cp -a "$src" "$dst"
+    done
+
+    say "ambiente del shell"
+    cat > "$CFG/env" <<'EOF'
+QT_LOGGING_RULES="qt.qml.connections=false"
+MALLOC_ARENA_MAX=2
+VDPAU_DRIVER=va_gl
+LIBVA_DRIVER_NAME=iHD
+QS_ICON_THEME=MacOS-Like-Dark
+EOF
+
+    say "controles en $BIN"
+    cp -a "$HERE/ctl" "$BIN/macinpro27-ctl"
+    cp -a "$HERE/doctor" "$BIN/macinpro27-doctor"
+    cp -a "$HERE/install" "$BIN/macinpro27-install"
+    chmod +x "$BIN/macinpro27-ctl" "$BIN/macinpro27-doctor" "$BIN/macinpro27-install" "$HERE/patch.py"
+    say "listo. Prueba: macinpro27-ctl on && macinpro27-doctor"
+    ;;
+  doctor)
+    exec "$BIN/macinpro27-doctor" "$@" ;;
+  *)
+    die "uso: install [install|reinstall|doctor]" ;;
+esac

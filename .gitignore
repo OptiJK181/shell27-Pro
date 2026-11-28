@@ -8,3 +8,7 @@ __pycache__/
 lib/*.so
 qml-originals/
 *.pem
+
+# Semilla MacInPro27: estos JSON son parte del código, no ajustes privados.
+!macinpro27/base-shell27/settings/
+!macinpro27/base-shell27/settings/*.json

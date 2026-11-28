@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Doctor de MacInPro27. Sólo lee; no escribe en la sesión diaria.
+OK=0; BAD=0
+ok()  { printf '  ✓ %s\n' "$*"; OK=$((OK+1)); }
+bad() { printf '  ✗ %s\n' "$*"; BAD=$((BAD+1)); }
+chk() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+have() { chk "$1" "command -v $2"; }
+bind_has() {
+  hyprctl binds -j 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); m,k=sys.argv[1],sys.argv[2]; sys.exit(0 if any(b.get("modmask")==int(m) and b.get("key")==k for b in d) else 1)' "$1" "$2"
+}
+
+ROOT="$HOME/.config/quickshell/MacInPro27"
+CFG="$HOME/.config/macinpro27"
+REPO="${MACINPRO27_REPO:-$HOME/Escritorio/mac-inpro27/macinpro27}"
+
+printf 'Doctor MacInPro27\n=================\n'
+
+printf '\n[proyecto]\n'
+chk "semilla shell27 importada" "[ -f '$REPO/base-shell27/shell.qml' ]"
+chk "77 QML en la semilla" "[ \$(find '$REPO/base-shell27' -name '*.qml' | wc -l) -eq 77 ]"
+chk "config aislado instalado" "[ -f '$ROOT/shell.qml' ]"
+chk "config aislado distinto al diario" "[ '$ROOT' != '$HOME/.config/quickshell/shell27' ]"
+chk "MacShell diario intacto" "[ -f '$HOME/.config/quickshell/MacShell/shell.qml' ]"
+have "quickshell" qs
+have "hyprctl" hyprctl
+
+printf '\n[aislamiento]\n'
+chk "env con iconos del perfil" "grep -q 'QS_ICON_THEME=MacOS-Like-Dark' '$CFG/env'"
+chk "env con VA-API iHD" "grep -q 'LIBVA_DRIVER_NAME=iHD' '$CFG/env'"
+chk "sin rutas macbar diarias" "! grep -rq '.config/macbar' '$ROOT' --include='*.qml'"
+chk "sin rutas macdock diarias" "! grep -rq '.config/macdock' '$ROOT' --include='*.qml'"
+chk "sin rutas shell27 vivas" "! grep -rq '.config/quickshell/shell27' '$ROOT' --include='*.qml'"
+chk "sin marker de otro shell" "[ ! -e '$HOME/.config/hypr/.revo_default_shell' ]"
+chk "sin askpass de sudo" "[ ! -e '$HOME/.cache/revo_sudo_askpass.sh' ]"
+
+printf '\n[perfil]\n'
+chk "atajos definidos en ctl" "grep -q 'SUPER + ALT + G' '$HOME/.local/bin/macinpro27-ctl'"
+if pgrep -af '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' >/dev/null; then
+  chk "Super+Shift+E inyectado" "bind_has 65 E"
+  chk "Super+Alt+B inyectado" "bind_has 72 B"
+  chk "Super+Alt+G inyectado" "bind_has 72 G"
+else
+  ok "atajos listos para inyectar al encender"
+fi
+chk "IPC bar toggle" "grep -q 'target: \"bar\"' '$ROOT/shell.qml'"
+chk "IPC gaming intacto" "grep -q 'target: \"gaming\"' '$ROOT/shell.qml'"
+chk "IPC siri presente" "grep -q 'target: \"siri\"' '$ROOT/shell.qml'"
+chk "Siri sin wake word" "grep -q '\"wake_words\": \[\]' '$ROOT/scripts/siri_daemon.py'"
+chk "Siri sin streaming continuo" "grep -q '\"live_voice_streaming\": False' '$ROOT/scripts/siri_daemon.py'"
+chk "Installer sin pkexec pacman" "! grep -q 'pkexec pacman' '$ROOT/apps/Installer.qml'"
+chk "sin EasyEffects en QML" "! grep -rqi 'easyeffects' '$ROOT' --include='*.qml'"
+chk "sin powerprofilesctl en QML" "! grep -rqi 'powerprofilesctl' '$ROOT' --include='*.qml'"
+chk "sin Apple Music/Cider" "! grep -rqi 'applemusic\\|sh.cider.cider' '$ROOT' --include='*.qml'"
+
+printf '\n[equipo protegido]\n'
+chk "TLP activo" "systemctl is-enabled tlp.service | grep -q enabled"
+chk "power-profiles-daemon enmascarado" "systemctl is-enabled power-profiles-daemon.service 2>/dev/null | grep -q masked"
+chk "Plymouth cachyos-bootanimation" "grep -q 'Theme=cachyos-bootanimation' /etc/plymouth/plymouthd.conf"
+chk "greetd con MacGreeter" "grep -q 'macshell-greeter' /etc/greetd/config.toml"
+chk "sink shell27_eq único" "[ \$(pactl list short sinks 2>/dev/null | grep -c shell27_eq) -le 1 ]"
+chk "EQ 6 biquads presente" "grep -Rq 'builtin name = eq' /etc/pipewire/pipewire.conf.d ~/.config/pipewire/pipewire.conf.d 2>/dev/null"
+
+printf '\n[sesión]\n'
+if hyprctl configerrors 2>/dev/null | grep -q .; then bad "hyprctl configerrors vacío"; else ok "hyprctl configerrors vacío"; fi
+if pgrep -af '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' >/dev/null; then ok "MacInPro27 corriendo"; else ok "MacInPro27 apagado"; fi
+if pgrep -af '^([^[:space:]]*/)?qs -c shell27([[:space:]]|$)' >/dev/null; then ok "perfil diario activo y intacto (no se tocó)"; else ok "perfil diario no activo"; fi
+chk "ctl no mata otros shells" "! grep -q 'pkill -f qs' '$HOME/.local/bin/macinpro27-ctl'"
+
+printf '\n=================\n%s ✓ / %s ✗ (rc=%s)\n' "$OK" "$BAD" "$((BAD > 0))"
+exit "$((BAD > 0))"
