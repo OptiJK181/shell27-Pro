@@ -1,0 +1,8 @@
+Super + Mayús + O
+=================
+
+Abre OBS Studio para grabar o emitir.
+
+Fuente: hyprland.lua:295
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

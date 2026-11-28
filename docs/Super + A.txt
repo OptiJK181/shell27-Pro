@@ -1,0 +1,8 @@
+Super + A
+=========
+
+Alterna la ventana activa entre flotante y ordenada (tiling).
+
+Fuente: hyprland.lua:287
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

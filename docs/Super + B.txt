@@ -1,0 +1,10 @@
+Super + B
+=========
+
+Abre Helium, tu navegador.
+
+Antes este atajo estaba secuestrado por el módulo de la barra; ya está corregido. Para mostrar u ocultar la barra usa Super + Alt + B.
+
+Fuente: hyprland.lua:293
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

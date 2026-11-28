@@ -1,0 +1,8 @@
+Super + F
+=========
+
+Pone la ventana activa a pantalla completa; vuelve a pulsarlo para salir.
+
+Fuente: hyprland.lua:286
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

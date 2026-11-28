@@ -1,0 +1,8 @@
+Super + Mayús + W
+=================
+
+Pone un wallpaper aleatorio y regenera la paleta de colores.
+
+Fuente: hyprland.lua:360
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

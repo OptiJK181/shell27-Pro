@@ -1,0 +1,8 @@
+Super + Clic derecho + arrastrar
+================================
+
+Redimensiona la ventana activa arrastrando desde cualquier punto.
+
+Fuente: hyprland.lua:335
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

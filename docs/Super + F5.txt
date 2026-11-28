@@ -1,0 +1,8 @@
+Super + F5
+==========
+
+Alterna el modo voz de Siri. No hay wake word ni micrófono escuchando todo el rato; Type-to-Siri sigue disponible.
+
+Fuente: shell27-custom.lua (capa shell27):54
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

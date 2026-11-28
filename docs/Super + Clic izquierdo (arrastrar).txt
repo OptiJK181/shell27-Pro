@@ -1,0 +1,8 @@
+Super + Clic izquierdo + arrastrar
+==================================
+
+Arrastra la ventana activa desde cualquier punto, sin necesidad de coger la barra de título.
+
+Fuente: hyprland.lua:334
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + Mayús + F5
+==================
+
+Captura la pantalla para la Inteligencia Visual de Siri.
+
+Fuente: shell27-custom.lua (capa shell27):57
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

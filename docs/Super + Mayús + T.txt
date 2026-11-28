@@ -1,0 +1,8 @@
+Super + Mayús + T
+=================
+
+Abre la terminal del rice showcase (Starship + fastfetch) para mostrar el escritorio.
+
+Fuente: hyprland.lua:358
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

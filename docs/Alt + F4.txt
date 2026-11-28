@@ -1,0 +1,8 @@
+Alt + F4
+========
+
+Cierra la ventana activa, como en Windows/macOS.
+
+Fuente: hyprland.lua:292
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

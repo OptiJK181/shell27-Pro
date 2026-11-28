@@ -1,0 +1,8 @@
+Alt + Tab
+=========
+
+Abre el selector de ventanas y pasa a la siguiente. Con Alt + Mayús + Tab se va a la anterior.
+
+Fuente: shell27-custom.lua (capa shell27):47
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + L
+=========
+
+Bloquea la sesión usando la pantalla de bloqueo de shell27 (shell27-lock).
+
+Fuente: shell27-custom.lua (capa shell27):83
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

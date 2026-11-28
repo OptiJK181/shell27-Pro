@@ -1,0 +1,8 @@
+Super + Alt + Flecha Arriba
+===========================
+
+Redimensiona la ventana activa 40 píxeles hacia la arriba. Mantén pulsado para seguir ajustando.
+
+Fuente: hyprland.lua:312-315
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

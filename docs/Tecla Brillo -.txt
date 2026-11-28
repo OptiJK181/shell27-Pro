@@ -1,0 +1,8 @@
+Tecla de brillo -
+=================
+
+Baja el brillo de la pantalla un 5 % (backlight o DDC/CI).
+
+Fuente: shell27-custom.lua:65-79 (teclas de hardware; shell27 pinta el OSD)
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

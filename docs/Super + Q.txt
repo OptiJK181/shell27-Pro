@@ -1,0 +1,8 @@
+Super + Q
+=========
+
+Cierra la ventana activa. Equivale a Alt + F4.
+
+Fuente: hyprland.lua:283
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

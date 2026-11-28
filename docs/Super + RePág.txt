@@ -1,0 +1,8 @@
+Super + RePág (Page Up)
+=======================
+
+Va al escritorio anterior.
+
+Fuente: hyprland.lua:324
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

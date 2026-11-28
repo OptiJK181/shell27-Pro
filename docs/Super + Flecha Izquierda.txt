@@ -1,0 +1,8 @@
+Super + Flecha Izquierda
+========================
+
+Mueve el foco a la ventana vecina hacia la izquierda.
+
+Fuente: hyprland.lua:299-302
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

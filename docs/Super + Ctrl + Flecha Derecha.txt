@@ -1,0 +1,8 @@
+Super + Ctrl + Flecha Derecha
+=============================
+
+Intercambia la ventana activa con la vecina de la derecha.
+
+Fuente: hyprland.lua:309-311
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Tecla de reproducir/pausa
+=========================
+
+Reproduce o pausa la pista actual con playerctl.
+
+Fuente: shell27-custom.lua:65-79 (teclas de hardware; shell27 pinta el OSD)
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

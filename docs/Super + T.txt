@@ -1,0 +1,8 @@
+Super + T
+=========
+
+Crea o alterna un grupo de ventanas (pestañas) con la ventana activa.
+
+Fuente: hyprland.lua:290
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

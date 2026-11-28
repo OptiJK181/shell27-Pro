@@ -1,0 +1,8 @@
+Super + Mayús + Flecha Derecha
+==============================
+
+Mueve la ventana activa hacia la derecha, intercambiándola con la que estuviera allí.
+
+Fuente: hyprland.lua:303-306
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

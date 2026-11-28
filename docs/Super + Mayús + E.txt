@@ -1,0 +1,10 @@
+Super + Mayús + E
+=================
+
+Activa o desactiva el modo eco/foco de shell27.
+
+Super + E solo abre Thunar; el eco necesita Mayús.
+
+Fuente: shell27-custom.lua (capa shell27):49
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -1,0 +1,8 @@
+Super + Mayús + 5
+=================
+
+Manda la ventana activa al escritorio 5 sin moverte tú de escritorio.
+
+Fuente: hyprland.lua:319-322
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

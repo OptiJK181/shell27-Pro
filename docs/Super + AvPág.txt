@@ -1,0 +1,8 @@
+Super + AvPág (Page Down)
+=========================
+
+Va al escritorio siguiente.
+
+Fuente: hyprland.lua:325
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

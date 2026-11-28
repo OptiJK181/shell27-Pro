@@ -1,0 +1,8 @@
+Super + Espacio
+===============
+
+Abre o cierra Spotlight: buscador y lanzador de aplicaciones.
+
+Fuente: shell27-custom.lua (capa shell27):46
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

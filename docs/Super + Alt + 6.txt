@@ -1,0 +1,8 @@
+Super + Alt + 6
+===============
+
+Manda la ventana activa al escritorio 6 y te llevas tú también detrás (modo follow).
+
+Fuente: hyprland.lua:319-322
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

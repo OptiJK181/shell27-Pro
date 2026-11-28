@@ -1,0 +1,8 @@
+Ctrl + Alt + W
+==============
+
+Atajo legado para abrir la misma galería de fondos que Super + W.
+
+Fuente: shell27-custom.lua (capa shell27):50
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -7,7 +7,7 @@
 **Hyprland con alma macOS · CachyOS · actualizaciones protegidas**
 
 [![shell27](https://img.shields.io/badge/shell27-0.5.7-000000?style=for-the-badge&logo=apple&logoColor=F5F5F5)](https://github.com/OptiJK181/shell27-Pro)
-[![doctor](https://img.shields.io/badge/doctor-226%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
+[![doctor](https://img.shields.io/badge/doctor-230%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.57.2-2A9D8F?style=for-the-badge)](https://hyprland.org/)
 [![quickshell](https://img.shields.io/badge/quickshell-0.3.2--1-4A90E2?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 

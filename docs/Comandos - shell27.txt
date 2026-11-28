@@ -238,19 +238,6 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
   pacman -Q quickshell
       Debe dar quickshell 0.3.2-1 (versión retenida).
 
-── ALIGERAMIENTO FINAL (SIN CAMBIAR EL LOOK) ───────────────────
-  ~/.config/shell27/env
-      QT_LOGGING_RULES con "*.debug=false": menos I/O del shell.
-      LIBVA_DRIVER_NAME=iHD: VA-API asegurado en apps Qt.
-      MALLOC_ARENA_MAX=2 y VDPAU_DRIVER=va_gl: ya venían, se conservan.
-
-  ~/.local/share/shell27-custom/systemd/user/shell27-bluetooth-autoconnect.timer
-      Revisión cada 5 min en vez de 2. No reintenta tras fallo: sigue
-      requiriendo emparejar/conectar a mano, "now" o "rearm MAC".
-
-  Nada de esto toca blur, fondos, iconos, animaciones ni el pop de Spotlight;
-  todo se reaplica con shell27-install / shell27-update.
-
 ── NO HACER ────────────────────────────────────────────────────
   reboot / shutdown
       El asistente no ejecuta reboot. No hace falta para estos cambios.

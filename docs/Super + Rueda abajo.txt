@@ -1,0 +1,8 @@
+Super + Rueda del ratón abajo
+=============================
+
+Cambia al escritorio siguiente con la rueda del ratón.
+
+Fuente: hyprland.lua:332
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

@@ -302,6 +302,15 @@ doctor_checks() {
         && ok "todos los comandos documentados en Atajos de teclado" || bad "falta el doc de comandos"
     grep -q 'Comandos - shell27.txt' "$HOME/Escritorio/Atajos de teclado/00 - ÍNDICE.txt" \
         && ok "índice de atajos enlaza los comandos" || bad "el índice no enlaza el doc de comandos"
+    master_docs=$(find "$CUSTOM/docs" -maxdepth 1 -type f \( -name '*.txt' -o -name '*.md' \) 2>/dev/null | wc -l)
+    desk_docs=$(find "$HOME/Escritorio/Atajos de teclado" -maxdepth 1 -type f \( -name '*.txt' -o -name '*.md' \) 2>/dev/null | wc -l)
+    [ "$master_docs" -ge 100 ] && [ "$master_docs" = "$desk_docs" ] \
+        && ok "copias maestras de docs sincronizadas ($master_docs)" || bad "las copias maestras de docs están desactualizadas ($master_docs vs $desk_docs)"
+    grep -q 'Heroic y juegos de Windows' "$CONFIG/quickshell/shell27/lang/es.js" \
+        && grep -q 'Centro de notificaciones, sin avisos' "$CONFIG/quickshell/shell27/lang/es.js" \
+        && ok "textos de Ajustes en español corregidos" || bad "los textos de Ajustes siguen mal escritos"
+    ! grep -q '"google-chrome"\|"spotify"' "$HOME/.config/macdock/pinned.json" "$CUSTOM/settings/pinned.json" 2>/dev/null \
+        && ok "dock sin pines duplicados (Chrome/Spotify)" || bad "los pines duplicados volvieron"
     grep -q 'Personalización tipo Apple' "$CUSTOM/README.md" \
         && grep -q 'MacOS-Like-Dark' "$CUSTOM/README.md" \
         && grep -q 'motion blur' "$CUSTOM/README.md" \
@@ -562,6 +571,34 @@ set +e
 rc=$?
 set -e
 
+clean_pins() {
+    # El snapshot se toma ANTES de restore.sh: sin esto, la restauración final
+    # devolvería los pines duplicados que restore.sh acabó de quitar.
+    python3 - "$HOME/.config/macdock/pinned.json" "$CUSTOM/settings/pinned.json" <<'PY'
+import json, sys
+from pathlib import Path
+drop = {"google-chrome", "spotify"}
+for raw in sys.argv[1:]:
+    p = Path(raw)
+    if not p.exists():
+        continue
+    try:
+        pins = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+    if not isinstance(pins, list):
+        continue
+    fresh, seen = [], set()
+    for pin in pins:
+        if pin in drop or pin in seen:
+            continue
+        seen.add(pin)
+        fresh.append(pin)
+    if fresh != pins:
+        p.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
+}
+
 restore_settings() {
     for f in "${SETTINGS[@]}"; do
         rel="${f#$HOME/}"
@@ -569,6 +606,7 @@ restore_settings() {
         mkdir -p "$(dirname "$f")"
         cp -a "$SNAP/$rel" "$f"
     done
+    clean_pins
 }
 
 # ANTES de restore.sh: éste reinicia el shell. Si el instalador hubiera dejado

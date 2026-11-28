@@ -1,0 +1,8 @@
+Super + P
+=========
+
+Modo pseudo-tiling: agranda la ventana flotante sin llegar a ocupar toda la pantalla.
+
+Fuente: hyprland.lua:289
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

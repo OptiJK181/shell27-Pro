@@ -1,0 +1,10 @@
+Super + F1
+==========
+
+Muestra la chuleta clásica ~/.config/hypr/ATAJOS.txt en una terminal Kitty.
+
+También tienes esta carpeta con un archivo por tecla.
+
+Fuente: hyprland.lua:294
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

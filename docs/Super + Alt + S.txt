@@ -1,0 +1,8 @@
+Super + Alt + S
+===============
+
+Captura solamente la ventana activa.
+
+Fuente: hyprland.lua:356
+
+Nota: Super es la tecla Windows/Command; Mayús es Shift; Punto es la tecla '.'.

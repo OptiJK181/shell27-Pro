@@ -571,10 +571,37 @@ fi
 # Documentación de atajos y comandos: se reaplica siempre desde las copias maestras.
 DOCDIR="$HOME/Escritorio/Atajos de teclado"
 mkdir -p "$DOCDIR"
-for doc in "00 - ÍNDICE.txt" "Comandos - shell27.txt" "Super + G.txt"; do
-    [ -f "$CUSTOM/docs/$doc" ] && install -m 644 "$CUSTOM/docs/$doc" "$DOCDIR/$doc"
+for doc in "$CUSTOM"/docs/*.txt "$CUSTOM"/docs/*.md; do
+    [ -f "$doc" ] && install -m 644 "$doc" "$DOCDIR/$(basename "$doc")"
 done
-echo "  ✓ documentación de atajos y comandos presente"
+echo "  ✓ documentación de atajos y comandos presente (todas las copias maestras)"
+
+# 7b-2) Dock sin pines duplicados/muertos: un icono por aplicación real.
+python3 - "$HOME/.config/macdock/pinned.json" "$CUSTOM/settings/pinned.json" <<'PY'
+import json, sys
+from pathlib import Path
+# Entradas que apuntan a la misma app que otro pin, o que ya no tienen .desktop.
+drop = {"google-chrome", "spotify"}
+for raw in sys.argv[1:]:
+    p = Path(raw)
+    if not p.exists():
+        continue
+    try:
+        pins = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+    fresh = []
+    seen = set()
+    for pin in pins:
+        if pin in drop or pin in seen:
+            continue
+        seen.add(pin)
+        fresh.append(pin)
+    if fresh != pins:
+        p.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("  ✓ pines duplicados limpiados:", p)
+PY
+echo "  ✓ dock sin pines duplicados (Chrome y Spotify)"
 
 # 8) Recargar Hyprland si estamos en una sesión viva.
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then

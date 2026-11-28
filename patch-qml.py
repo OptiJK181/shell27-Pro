@@ -423,6 +423,17 @@ def dispatch_hardware_cmd(st: dict, kind: str, val):''',
             '            if (exitCode !== 0 && i >= 0 && root.peers[i].state === "sending")\n',
         ),
     ],
+    # shell27: textos de los Ajustes que seguían en inglés o mal escritos.
+    "lang/es.js": [
+        (
+            '    "Steam, Sober (Roblox), Minecraft, Lutris, Heroic and Windows games": "Steam, Sober (Roblox), Minecraft, Lutris, Heroic and Windows games",',
+            '    "Steam, Sober (Roblox), Minecraft, Lutris, Heroic and Windows games": "Steam, Sober (Roblox), Minecraft, Lutris, Heroic y juegos de Windows",',
+        ),
+        (
+            '    "Off = Do Not Disturb: notifications still go to Notification Center, without banners": "Off = No molestar: las notificaciones van al Centro sin avisos",',
+            '    "Off = Do Not Disturb: notifications still go to Notification Center, without banners": "Off = No molestar: las notificaciones siguen yendo al Centro de notificaciones, sin avisos",',
+        ),
+    ],
 }
 
 problems = 0
