@@ -35,6 +35,31 @@
   `hypr-shell27`, `shell27-lock`, `edge-tts`; botones de instalación desactivados.
 - Sin `awww-daemon`: el fondo elegido no se mueve al entrar.
 
+## Fase 3 — saludo propio y Siri sin mic continuo
+
+- Saludo “Hola, MacInPro27” al primer arranque: fondo SVG propio, apariencia y
+  color de acento, sin descargas ni permisos, siguiendo la guía de onboarding
+  de Apple (rápido, interactivo, opcional y con defaults listos). Hecho en
+  Mexicali.
+- Flag aislado en `~/.config/macinpro27` y marcador `.hello-seeded` para que
+  reinstalar no vuelva a mostrarlo.
+- Regla de ventana renombrada a `macinpro27-welcome-float`.
+- `wpApplyAppearance()` quitado del saludo: el fondo elegido no se reaplica.
+- `settings/siri_settings.json` y `AppleIntelligenceSettings.qml` dejan wake
+  word, streaming continuo y palabras clave en falso/vacío de forma persistente.
+
+## Fase 4 — asistente completo (no sólo claro/oscuro)
+
+- `assets/SetupAssistant.qml` propio, copiado por `patch.py` de forma idempotente.
+- Siete pasos: bienvenida, apariencia, barra, dock, sonido, atajos/Siri y resumen.
+- Controles ya existentes (`GlassSwitch`, `GlassSlider`, `GlassSegmented`,
+  `ThemePreview`) para no inventar widgets ni depender de QtQuick.Controls.
+- Disparador de primer arranque vía `FileView` sobre el flag aislado, con el
+  proceso legacy como respaldo; `macinpro27-ctl hello` lo reabre.
+- Se pueden cambiar apariencia, acento, estilo/altura/blur de barra, iconos y
+  magnificación del dock, reloj/fecha y sonidos de interfaz. No se exponen
+  fondo, motion blur, EQ del sistema, micrófono, systemd, red ni hyprland.lua.
+
 ## Siguiente fase (alimentada por tu prueba)
 
 - Panel propio de EQ reutilizando `shell27-eq-ctl`.

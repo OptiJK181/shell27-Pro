@@ -35,7 +35,36 @@ macinpro27-daily off    # vuelve al módulo shell27 original
 ```
 
 El módulo quita `awww-daemon` para no cambiar el fondo elegido, usa el lock
-compartido `shell27-lock` y deja los atajos del perfil.
+compartido `shell27-lock` y deja los atajos del perfil. Hecho en Mexicali.
+
+## Saludo de primera vez
+
+`install` escribe `{"on": "false"}` en `~/.config/macinpro27/is-welcome-or-not.json`
+sólo la primera vez (marcador `.hello-seeded`). Al iniciar el shell se abre un
+asistente de **siete pasos** con fondo propio `assets/welcome-glass.svg`:
+
+1. **Bienvenida** — qué se puede cambiar y qué no.
+2. **Apariencia** — claro/oscuro/auto y color de acento.
+3. **Barra** — estilo, vidrio, altura, blur/vidrio, reloj y fecha.
+4. **Dock** — tamaño de iconos, magnificación, espaciado, ocultado y etiquetas.
+5. **Sonido** — salida actual, EQ intacto y sonidos de interfaz.
+6. **Atajos y Siri** — atajos existentes y botón de Type-to-Siri.
+7. **Resumen** — cambios elegidos, opción de restablecerlos y `Listo`.
+
+Todo se guarda en `~/.config/macinpro27/macbar/settings.json` y
+`~/.config/macinpro27/macdock/settings.json`. No instala nada, no pide permisos,
+no toca `hyprland.lua`, el fondo elegido, los originales 6K, el blur del
+compositor ni el EQ del sistema. Hecho en Mexicali.
+
+Para volver a verlo:
+
+```sh
+macinpro27-ctl hello
+```
+
+El saludo usa su propia regla `macinpro27-welcome-float` para no chocar con
+shell27. El JSON persistente de Siri queda con `wake_word_enabled=false`,
+`live_voice_streaming=false` y `wake_words=[]`; el daemon nunca arranca por voz.
 
 ## Probar
 

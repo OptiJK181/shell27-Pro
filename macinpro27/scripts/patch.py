@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Parchea la copia aislada MacInPro27. Idempotente, sin sudo y sin red."""
+import json
 import os
 import re
 import sys
@@ -93,6 +94,86 @@ def main():
             s = s.replace(old, 'installProc.command = ["notify-send", "-a", "MacInPro27", "Instalación de paquetes desactivada en MacInPro27"];')
             total += 1
             installer.write_text(s, encoding="utf-8", errors="surrogateescape")
+
+    # Saludo de primera vez: regla propia, texto nuestro y fondo propio.
+    welcome = ROOT / "apps/SetupAssistant.qml"
+    if welcome.exists():
+        s = welcome.read_text(encoding="utf-8", errors="surrogateescape")
+        pairs = [
+            ('shell27_welcome_rule = shell27_welcome_rule or ', 'macinpro27_welcome_rule = macinpro27_welcome_rule or '),
+            ('shell27_welcome_rule = ', 'macinpro27_welcome_rule = '),
+            ('name = "shell27-welcome-float", match = { title = "^(Welcome to MacInPro27|MacInPro27 Update)$" }',
+             'name = "macinpro27-welcome-float", match = { title = "^(Hola, MacInPro27|MacInPro27 Update)$" }'),
+            ('title: root.welcomeUpdate ? "MacInPro27 Update" : "Welcome to MacInPro27"',
+             'title: root.welcomeUpdate ? "MacInPro27 Update" : "Hola, MacInPro27"'),
+            ('text: root.welcomeUpdate ? "Updated to " + root.updateVersion : "Welcome to MacInPro27"',
+             'text: root.welcomeUpdate ? "Actualizado a " + root.updateVersion : "Hola, MacInPro27"'),
+            ('? "The update is ready. Your settings and personal files were kept."',
+             '? "Listo. Tus ajustes, atajos y archivos siguen donde los dejaste."'),
+            (': "A macOS-inspired desktop shell for Hyprland. Choose a starting appearance, then personalize the rest in System Settings."',
+             ': "Tu escritorio propio, hecho en Mexicali. Elige cómo se ve al empezar; lo demás lo ajustamos después, sin instalar nada ni mover tu fondo."'),
+            ('text: "Appearance"', 'text: "Apariencia"'),
+            ('text: "Accent color"', 'text: "Color de acento"'),
+            ('text: "Open Settings"', 'text: "Abrir ajustes"'),
+            ('text: "Done"', 'text: "Listo"'),
+            ('            if (bar.wallpaperAppearance === "auto" && bar.wpApplyAppearance) bar.wpApplyAppearance();\n', ''),
+        ]
+        before = s
+        for old, new in pairs:
+            s = s.replace(old, new)
+        anchor = ('            border.color: root.bar && !root.bar.darkMode ? Qt.rgba(0, 0, 0, 0.18) : Qt.rgba(1, 1, 1, 0.16)\n\n'
+                  '            Item {')
+        with_image = ('            border.color: root.bar && !root.bar.darkMode ? Qt.rgba(0, 0, 0, 0.18) : Qt.rgba(1, 1, 1, 0.16)\n\n'
+                      '            Image {\n'
+                      '                anchors.fill: parent\n'
+                      '                source: Qt.resolvedUrl("../assets/welcome-glass.svg")\n'
+                      '                fillMode: Image.PreserveAspectCrop\n'
+                      '                asynchronous: true\n'
+                      '                opacity: 0.55\n'
+                      '            }\n\n'
+                      '            Item {')
+        s = s.replace(anchor, with_image)
+        if s != before:
+            welcome.write_text(s, encoding="utf-8", errors="surrogateescape")
+            total += 1
+
+    # Siri: el estado persistente tampoco debe guardar wake word ni mic continuo.
+    siri_json = ROOT / "settings/siri_settings.json"
+    if siri_json.exists():
+        try:
+            data = json.loads(siri_json.read_text(encoding="utf-8"))
+            before = dict(data)
+            data["wake_word_enabled"] = False
+            data["live_voice_streaming"] = False
+            data["wake_words"] = []
+            if data != before:
+                siri_json.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                total += 1
+        except (OSError, ValueError):
+            pass
+
+    ai_settings = ROOT / "modules/AppleIntelligenceSettings.qml"
+    if ai_settings.exists():
+        s = ai_settings.read_text(encoding="utf-8", errors="surrogateescape")
+        old = s
+        s = s.replace('root.siriEnabled && root.wakeWordEnabled ? "--start-daemon" : "--stop-daemon"', '"--stop-daemon"')
+        s = s.replace('wake_word_enabled: root.wakeWordEnabled,', 'wake_word_enabled: false,')
+        s = s.replace('live_voice_streaming: root.liveVoiceStreaming,', 'live_voice_streaming: false,')
+        s = s.replace('wake_words: ["hey siri", "siri"],', 'wake_words: [],')
+        s = s.replace('"qs", "-c", "shell27", "ipc", "call", "siri", "state", "idle"',
+                      '"qs", "-c", "MacInPro27", "ipc", "call", "siri", "state", "idle"')
+        if s != old:
+            ai_settings.write_text(s, encoding="utf-8", errors="surrogateescape")
+            total += 1
+
+    # Asistente completo: se instala desde nuestra propia fuente, de forma idempotente.
+    our_welcome = ROOT / "assets/SetupAssistant.qml"
+    installed_welcome = ROOT / "apps/SetupAssistant.qml"
+    if our_welcome.exists():
+        data = our_welcome.read_bytes()
+        if not installed_welcome.exists() or installed_welcome.read_bytes() != data:
+            installed_welcome.write_bytes(data)
+            total += 1
 
     print("MacInPro27: %d reemplazos aplicados en %s" % (total, ROOT))
     return 0

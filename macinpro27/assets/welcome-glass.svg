@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080b14"/>
+      <stop offset="0.45" stop-color="#0d1626"/>
+      <stop offset="1" stop-color="#050810"/>
+    </linearGradient>
+    <radialGradient id="teal" cx="0.28" cy="0.24" r="0.62">
+      <stop offset="0" stop-color="#4fd1c5" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#4fd1c5" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#4fd1c5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="0.78" cy="0.18" r="0.60">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#5b8cff" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet" cx="0.55" cy="0.95" r="0.65">
+      <stop offset="0" stop-color="#9f7aea" stop-opacity="0.24"/>
+      <stop offset="0.6" stop-color="#9f7aea" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#9f7aea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#dff8ff" stop-opacity="0.16"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#night)"/>
+  <rect width="1600" height="900" fill="url(#teal)"/>
+  <rect width="1600" height="900" fill="url(#blue)"/>
+  <rect width="1600" height="900" fill="url(#violet)"/>
+
+  <g fill="none" stroke="url(#ribbon)" stroke-width="150">
+    <path d="M-120 720 C 260 520, 520 860, 900 600 S 1420 300, 1740 520"/>
+    <path d="M-100 260 C 300 460, 620 120, 980 380 S 1400 700, 1720 460" opacity="0.6"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="1.5">
+    <path d="M0 640 C 320 470, 560 760, 920 520 S 1380 280, 1600 430"/>
+    <path d="M0 300 C 340 500, 640 160, 1000 400 S 1400 720, 1600 500"/>
+  </g>
+</svg>

@@ -25,6 +25,7 @@ case "${1:-install}" in
     say "copiando semilla shell27 al config aislado"
     mkdir -p "$DST" "$CFG" "$DATA" "$BIN"
     rsync -a --delete "$BASE/" "$DST/"
+    [ -d "$ROOT/assets" ] && rsync -a "$ROOT/assets/" "$DST/assets/"
 
     say "parcheando rutas y comportamientos"
     MACINPRO27_QML="$DST" python3 "$HERE/patch.py"
@@ -32,6 +33,14 @@ case "${1:-install}" in
     say "preparando ajustes separados"
     mkdir -p "$CFG/macbar" "$CFG/macdock" "$CFG/macwidgets" "$CFG/macshell" \
              "$DATA/airdrop" "$DATA/sounds" "$DATA/state" "$HOME/.cache/macinpro27"
+
+    say "saludo de primera vez"
+    HELLO_MARK="$CFG/.hello-seeded"
+    if [ ! -e "$HELLO_MARK" ]; then
+      printf '{"on": "false"}\n' > "$CFG/is-welcome-or-not.json"
+      : > "$HELLO_MARK"
+      say "se mostrará el saludo al iniciar el shell por primera vez"
+    fi
     for pair in \
       "$HOME/.config/macbar/settings.json:$CFG/macbar/settings.json" \
       "$HOME/.config/macdock/settings.json:$CFG/macdock/settings.json" \

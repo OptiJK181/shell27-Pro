@@ -65,6 +65,10 @@ case "${1:-status}" in
   status)
     if running; then say "encendido (pid $(pgrep -af '^([^[:space:]]*/)?qs -c MacInPro27([[:space:]]|$)' | awk '{print $1}' | tr '\n' ' '))"; else say "apagado"; fi
     [ -f "$KEYFILE" ] && say "atajos inyectados" || say "atajos no inyectados" ;;
+  hello)
+    running || die "prende el shell primero: macinpro27-ctl on"
+    qs -c "$NAME" ipc call welcome reset
+    say "saludo reabierto; ciérralo para volver a marcarlo como visto" ;;
   doctor) exec "$HOME/.local/bin/macinpro27-doctor" "${@:2}" ;;
-  *) die "uso: macinpro27-ctl {on|off|toggle|status|doctor}" ;;
+  *) die "uso: macinpro27-ctl {on|off|toggle|status|hello|doctor}" ;;
 esac
