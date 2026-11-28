@@ -67,6 +67,7 @@ chk "origen mexicali" "grep -q 'Mexicali' '$ROOT/apps/SetupAssistant.qml'"
 chk "pantalla Hello estilo Mac" "grep -q '\"Hello\"' '$ROOT/apps/SetupAssistant.qml' && grep -q '\"hola\"' '$ROOT/apps/SetupAssistant.qml' && grep -q '\"bonjour\"' '$ROOT/apps/SetupAssistant.qml'"
 chk "saludo en cursiva" "grep -q 'font.italic: true' '$ROOT/apps/SetupAssistant.qml' && grep -q 'Nunito' '$ROOT/apps/SetupAssistant.qml'"
 chk "animación de entrada del saludo" "grep -q 'SequentialAnimation' '$ROOT/apps/SetupAssistant.qml'"
+chk "paleta Golden Gate en el saludo" "grep -q '#F6E7D0' '$ROOT/apps/SetupAssistant.qml' && grep -q '#C9D2DA' '$ROOT/apps/SetupAssistant.qml'"
 chk "logo Apple en el saludo" "grep -q 'apple-logo-black.svg' '$ROOT/apps/SetupAssistant.qml'"
 chk "ctl puede reabrir el saludo" "grep -q 'hello)' '$HOME/.local/bin/macinpro27-ctl'"
 

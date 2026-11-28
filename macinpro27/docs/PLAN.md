@@ -62,8 +62,9 @@
 
 ## Fase 5 — Hello de primer arranque
 
-- Pantalla dedicada de bienvenida con estética de primer arranque de Mac: fondo
-  claro, degradado suave, logo Apple que ya trae la semilla, `Hello / hola /
+- Pantalla dedicada de bienvenida con estética de primer arranque de Mac:
+  paleta Golden Gate (crema cálido, ámbar y azul grisáceo, vista en las
+  referencias de macOS 27), logo Apple que ya trae la semilla, `Hello / hola /
   bonjour` en cursiva y animación escalonada de entrada.
 - `Empezar` pasa al asistente completo; `Omitir configuración` cierra y marca el
   flag. Sin descargas: todo sale de los assets locales.
