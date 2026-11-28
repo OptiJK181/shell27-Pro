@@ -71,6 +71,12 @@ chk "paleta Golden Gate en el saludo" "grep -q '#F6E7D0' '$ROOT/apps/SetupAssist
 chk "logo Apple en el saludo" "grep -q 'apple-logo-black.svg' '$ROOT/apps/SetupAssistant.qml'"
 chk "ctl puede reabrir el saludo" "grep -q 'hello)' '$HOME/.local/bin/macinpro27-ctl'"
 
+printf '\n[boot splash]\n'
+chk "splash propio shell27-startup" "grep -q 'shell27-startup' '$ROOT/shell.qml'"
+chk "splash estilo Mac loading" "grep -q 'Your Mac is loading' '$ROOT/shell.qml'"
+chk "shader de vidrio glasstext" "[ -f '$ROOT/shaders/glasstext.frag.qsb' ] && grep -q 'glasstext.frag.qsb' '$ROOT/shell.qml'"
+chk "progreso de arranque" "grep -q 'splashProgressAnimation' '$ROOT/shell.qml'"
+
 printf '\n[Siri sin mic continuo]\n'
 chk "JSON sin wake word" "grep -q '\"wake_word_enabled\": false' '$ROOT/settings/siri_settings.json'"
 chk "JSON sin streaming continuo" "grep -q '\"live_voice_streaming\": false' '$ROOT/settings/siri_settings.json'"
