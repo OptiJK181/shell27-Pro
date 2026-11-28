@@ -11,8 +11,9 @@ export QS_ICON_THEME=MacOS-Like-Dark
 #export QSG_RHI_BACKEND=opengl        # use OpenGL, not Vulkan
 #export QSG_RENDER_LOOP=basic         # simpler render loop
 #export QT_QUICK_BACKEND=software     # last resort: software drawing (no Liquid Glass)
-export QT_LOGGING_RULES="quickshell.wayland.screencopy.hyprland.warning=false;qt.qpa.services.warning=false"
+export QT_LOGGING_RULES="*.debug=false;quickshell.wayland.screencopy.hyprland.warning=false;qt.qpa.services.warning=false"
 
 # Menos fragmentación de memoria en un proceso Qt que corre todo el día (no cambia el render).
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 export VDPAU_DRIVER=va_gl
+export LIBVA_DRIVER_NAME=iHD

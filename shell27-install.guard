@@ -141,10 +141,14 @@ doctor_checks() {
             && ok "iconos macOS en $f" || bad "QS_ICON_THEME no es MacOS-Like-Dark en $f"
         grep -q '^export QT_LOGGING_RULES=' "$f" \
             && ok "ruido QML silenciado en $f" || bad "falta QT_LOGGING_RULES en $f"
+        grep -qF '*.debug=false' "$f" \
+            && ok "debug de Qt apagado en $f (sin tocar el render)" || bad "el debug de Qt sigue activo en $f"
         grep -q '^export MALLOC_ARENA_MAX=' "$f" \
             && ok "MALLOC_ARENA_MAX fijado en $f" || bad "falta MALLOC_ARENA_MAX en $f"
         grep -q '^export VDPAU_DRIVER=va_gl' "$f" \
             && ok "VDPAU va_gl en $f" || bad " falta VDPAU_DRIVER=va_gl en $f"
+        grep -q '^export LIBVA_DRIVER_NAME=iHD' "$f" \
+            && ok "VA-API iHD forzado en $f" || bad "falta LIBVA_DRIVER_NAME=iHD en $f"
     done
     [ -f "$CONFIG/macshell/env" ] && grep -q '^export VDPAU_DRIVER=va_gl' "$CONFIG/macshell/env" \
         && ok "VDPAU va_gl en el MacShell de respaldo" || bad "falta VDPAU_DRIVER en MacShell"
@@ -366,6 +370,9 @@ doctor_checks() {
         && ! grep -q 'retry_wait' "$BIN/shell27-bluetooth-autoconnect" \
         && grep -q 'rearm)' "$BIN/shell27-bluetooth-autoconnect" \
         && ok "Bluetooth sin reintentos tras fallo (rearma con now/rearm o emparejando)" || bad "Bluetooth reintenta dispositivos apagados"
+    grep -q 'OnUnitActiveSec=5min' "$CUSTOM/systemd/user/shell27-bluetooth-autoconnect.timer" \
+        && grep -q 'OnUnitActiveSec=5min' "$CONFIG/systemd/user/shell27-bluetooth-autoconnect.timer" \
+        && ok "Bluetooth revisado cada 5 min (menos despiertos, sin reintentos)" || bad "el timer de Bluetooth volvió a 2 min"
     ! grep -q 'sudo -n snapper' "$BIN/shell27-postboot-check" \
         && ok "postboot-check sin sudo ruidoso" || bad "postboot-check ensucia el journal"
     grep -q 'function isVoiceStatusPrompt(text: string): bool' "$CONFIG/quickshell/shell27/modules/TypeToSiri.qml" \

@@ -109,13 +109,13 @@ ENVF="$CONFIG/shell27/env"
 mkdir -p "$(dirname "$ENVF")"
 [ -f "$ENVF" ] || cp -a "$CUSTOM/env" "$ENVF"
 ENV_BEFORE=$(sha256sum "$ENVF" | cut -d' ' -f1)
-RULES='export QT_LOGGING_RULES="quickshell.wayland.screencopy.hyprland.warning=false;qt.qpa.services.warning=false"'
+RULES='export QT_LOGGING_RULES="*.debug=false;quickshell.wayland.screencopy.hyprland.warning=false;qt.qpa.services.warning=false"'
 if grep -q '^export QT_LOGGING_RULES=' "$ENVF"; then
     sed -i "s|^export QT_LOGGING_RULES=.*|$RULES|" "$ENVF"
 else
     echo "$RULES" >> "$ENVF"
 fi
-echo "  ✓ QT_LOGGING_RULES aplicado"
+echo "  ✓ QT_LOGGING_RULES aplicado (debug off, sin cambios visuales)"
 
 # 4b-2) Menos fragmentación de memoria: mismo render, proceso más estable al correr todo el día.
 ARENAS='export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"'
@@ -140,6 +140,20 @@ for f in "$ENVF" "$CONFIG/macshell/env" "$CUSTOM/env"; do
     fi
 done
 echo "  ✓ VDPAU_DRIVER=va_gl aplicado (shell27, MacShell y maestro)"
+
+# 4b-4) VA-API de Intel forzado para apps Qt: vídeo por iHD, no por CPU.
+#       No toca tema, fuentes, iconos ni animaciones.
+LIBVA='export LIBVA_DRIVER_NAME=iHD'
+for f in "$ENVF" "$CONFIG/macshell/env" "$CUSTOM/env"; do
+    mkdir -p "$(dirname "$f")"
+    [ -f "$f" ] || : > "$f"
+    if grep -q '^export LIBVA_DRIVER_NAME=' "$f"; then
+        sed -i "s|^export LIBVA_DRIVER_NAME=.*|$LIBVA|" "$f"
+    else
+        echo "$LIBVA" >> "$f"
+    fi
+done
+echo "  ✓ LIBVA_DRIVER_NAME=iHD aplicado (shell27, MacShell y maestro)"
 
 # 4b-3) Fondos Tahoe optimizados para el día a día: 6016² -> 3008² (4x menos píxeles).
 #       Los originales 6K se conservan; sólo se regenera la copia si falta.
@@ -428,7 +442,7 @@ install -m 644 "$CUSTOM/systemd/user/shell27-bluetooth-autoconnect.service" "$BT
 install -m 644 "$CUSTOM/systemd/user/shell27-bluetooth-autoconnect.timer" "$BT_UNITS/shell27-bluetooth-autoconnect.timer"
 systemctl --user daemon-reload >/dev/null 2>&1 || true
 systemctl --user enable --now shell27-bluetooth-autoconnect.timer >/dev/null 2>&1 || true
-echo "  ✓ autoconnect Bluetooth genérico instalado (timer cada 2 min; status/skip/off)"
+echo "  ✓ autoconnect Bluetooth genérico instalado (timer cada 5 min; status/skip/off)"
 
 # 7h) Perfil visual heredado de MacShell: con batería desactivaba blur y
 #     animaciones. TLP sigue al mando de la CPU; aquí sólo se protege la estética.
