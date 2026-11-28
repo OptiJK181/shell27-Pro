@@ -308,8 +308,25 @@ doctor_checks() {
         && ok "Helium con VA-API, rasterizado y zero-copy" || bad "Helium sin flags GPU completos"
     grep -q 'enable-gpu-rasterization' "$HOME/.config/spotify-launcher.conf" \
         && ok "Spotify con GPU en Wayland" || bad "Spotify sin flags GPU"
-    grep -q 'enable-gpu-rasterization' "$HOME/.config/vesktop-flags.conf" \
-        && ok "Vesktop con GPU" || bad "Vesktop sin flags GPU"
+    glx_info=$(glxinfo -B 2>/dev/null || true)
+    [ -r /dev/dri/renderD128 ] \
+        && grep -qE 'OpenGL renderer string:.*Intel' <<<"$glx_info" \
+        && ! grep -qiE 'llvmpipe|softpipe' <<<"$glx_info" \
+        && ok "GPU Intel activo (no llvmpipe)" || bad "OpenGL cayó a software"
+    va_info=$(vainfo 2>/dev/null || true)
+    grep -qF 'Intel iHD driver' <<<"$va_info" \
+        && grep -qE 'VAProfileH264High.*VAEntrypointVLD' <<<"$va_info" \
+        && grep -qE 'VAProfileHEVCMain.*VAEntrypointVLD' <<<"$va_info" \
+        && grep -qE 'VAProfileVP9Profile0.*VAEntrypointVLD' <<<"$va_info" \
+        && ok "VA-API iHD: H.264, HEVC y VP9 por hardware" || bad "VA-API incompleto"
+    grep -qF -- '--ozone-platform-hint=auto' "$HOME/.config/vesktop-flags.conf" \
+        && grep -qF -- '--enable-features=VaapiVideoDecoder' "$HOME/.config/vesktop-flags.conf" \
+        && grep -qF -- '--enable-gpu-rasterization' "$HOME/.config/vesktop-flags.conf" \
+        && grep -qF -- '--enable-zero-copy' "$HOME/.config/vesktop-flags.conf" \
+        && grep -qF -- '--ignore-gpu-blocklist' "$HOME/.config/vesktop-flags.conf" \
+        && [ -x "$BIN/vesktop" ] \
+        && grep -qF "$BIN/vesktop" "$HOME/.local/share/applications/vesktop.desktop" \
+        && ok "Vesktop en Wayland con VA-API y rasterizado" || bad "Vesktop sin GPU/Wayland real"
     hidden_plasma=$(grep -l '^Hidden=true' \
         "$HOME"/.config/autostart/{baloo_file,gmenudbusmenuproxy,kaccess,org.kde.plasma-fallback-session-restore,org.kde.plasmashell,polkit-kde-authentication-agent-1,powerdevil,xembedsniproxy}.desktop \
         2>/dev/null | wc -l)

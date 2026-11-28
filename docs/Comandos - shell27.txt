@@ -179,6 +179,11 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       VA-API + rasterizado/zero-copy por GPU. No cambian tema, iconos ni
       animaciones; se aplican al abrir cada app de nuevo.
 
+  ~/.local/bin/vesktop
+  ~/.local/share/applications/vesktop.desktop
+      Wrapper y override que sí hacen efectivos los flags de Vesktop:
+      Wayland nativo, VA-API y rasterizado. No cambia QuickCss ni tema.
+
   ~/.config/autostart/*.desktop (Hidden=true)
       Plasma/KDE que no corre en Hyprland queda escondido. Vesktop y
       CachyOS Hello siguen arrancando; Limine no se toca.

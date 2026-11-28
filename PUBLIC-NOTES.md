@@ -17,7 +17,8 @@ secretos y haber revisado las rutas.
 
 ## Estado al publicar
 
-- Doctor: **218 ✓ / 0 ✗**; el doctor verifica que TLP esté habilitado y resuelto, no sólo en caliente.
+- Doctor: **220 ✓ / 0 ✗**; el doctor verifica TLP persistente y GPU iHD/VA-API, no sólo en caliente.
+- Vesktop usa Wayland nativo y flags GPU reales (wrapper + `.desktop`); Helium descodifica con iHD.
 - quickshell `0.3.2-1` retenido; `0.3.2-1.1` ignorado (compilado contra Qt distinto).
 - blur, sombras, animaciones, iconos macOS, GTK Tahoe y fondos 6K intactos.
 - EQ real de 6 biquads, un solo sink `shell27_eq`; cambiar preset no baja el slider.

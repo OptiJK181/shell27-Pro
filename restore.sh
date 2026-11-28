@@ -252,7 +252,13 @@ echo "  ✓ shell27-check / health-check / estado / perf / hoy / audio instalado
 install -m 644 "$CUSTOM/helium-browser-flags.conf" "$HOME/.config/helium-browser-flags.conf"
 install -m 644 "$CUSTOM/spotify-launcher.conf" "$HOME/.config/spotify-launcher.conf"
 install -m 644 "$CUSTOM/vesktop-flags.conf" "$HOME/.config/vesktop-flags.conf"
-echo "  ✓ Helium / Spotify / Vesktop con GPU, sin tocar la interfaz"
+# Vesktop no lee un flags.conf: wrapper + override del .desktop (Wayland nativo).
+install -m 755 "$CUSTOM/vesktop-gpu" "$BIN/vesktop"
+mkdir -p "$HOME/.local/share/applications"
+install -m 644 "$CUSTOM/applications/vesktop.desktop" "$HOME/.local/share/applications/vesktop.desktop"
+command -v update-desktop-database >/dev/null 2>&1 \
+    && update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+echo "  ✓ Helium / Spotify / Vesktop con GPU; Vesktop en Wayland, sin tocar la interfaz"
 
 # 7b-1) Hyprland no usa el autostart de Plasma: esconder lo que no corre.
 #       Vesktop y CachyOS Hello se quedan; tampoco se toca Limine.
