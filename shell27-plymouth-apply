@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# shell27 - reaplicar el tema Plymouth estilo Apple tras un cambio de initramfs.
+# Pide la clave de sudo en pantalla cuando hace falta; NUNCA la guarda en archivos.
+set -uo pipefail
+
+# Con sudo, HOME pasa a ser /root: recuperamos la casa del usuario real.
+USER_HOME="$HOME"
+if [ -n "${SUDO_USER:-}" ]; then
+    USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+fi
+CUSTOM="$USER_HOME/.local/share/shell27-custom"
+THEME=shell27-apple
+SRC="$CUSTOM/plymouth/$THEME"
+DST="/usr/share/plymouth/themes/$THEME"
+
+if [ "$(id -u)" -ne 0 ]; then
+    exec sudo "$0" "$@"
+fi
+
+[ -f "$SRC/$THEME.plymouth" ] || { echo "falta el tema en $SRC" >&2; exit 1; }
+
+install -d -m 755 "$DST"
+cp -a "$SRC/." "$DST/"
+plymouth-set-default-theme "$THEME"
+# Herramienta oficial de CachyOS: reconstruye los initramfs y actualiza los hash de Limine.
+limine-mkinitcpio
+printf '✓ Plymouth %s aplicado. Reinicia la PC para verlo.\n' "$THEME"

@@ -247,3 +247,16 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
 
   Guardar la contraseña en un script
       Nunca. sudo sólo inline o con SUDO_PASS en la sesión, jamás en archivos.
+
+── ARRANQUE: PLYMOUTH ESTILO APPLE ─────────────────────────────
+  ~/.local/share/shell27-custom/plymouth/shell27-apple/
+      Tema maestro: logo apple.png, script y .plymouth. Lo conserva el installer.
+
+  shell27-plymouth-apply
+      Reaplica el tema pidiendo la clave de sudo en pantalla (nunca guardada).
+      Usa plymouth-set-default-theme + limine-mkinitcpio: reconstruye los dos
+      initramfs y actualiza los hash de Limine con la herramienta oficial.
+      Sólo hace falta si algún otro cambio regenera el initramfs.
+
+  El doctor verifica el tema maestro, el instalado, el theme por defecto y que
+  el reaplicador no tenga clave escrita. No se edita limine.conf a mano.

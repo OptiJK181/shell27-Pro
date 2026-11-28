@@ -254,6 +254,17 @@ ln -sfn "$CUSTOM/rebuild-quickshell.sh" "$BIN/shell27-rebuild-quickshell"
 chmod 755 "$CUSTOM/shell27-reset.sh" 2>/dev/null || true
 ln -sfn "$CUSTOM/shell27-reset.sh" "$BIN/shell27-reset"
 echo "  ✓ envoltorios shell27-install / shell27-update / shell27-restore / shell27-rebuild-quickshell / shell27-reset"
+
+# 7b) Plymouth estilo Apple: el tema vive en el maestro y el doctor lo verifica.
+#     Aplicarlo exige sudo (initramfs + hash de Limine), así que no se hace aquí;
+#     el envoltorio queda listo para el usuario si algún día se pierde.
+install -m 755 "$CUSTOM/shell27-plymouth-apply" "$BIN/shell27-plymouth-apply"
+if grep -q '^Theme=shell27-apple' /etc/plymouth/plymouthd.conf 2>/dev/null; then
+    echo "  ✓ Plymouth Apple activo (initramfs ya reconstruido)"
+else
+    echo "  ! Plymouth Apple pendiente: ejecuta shell27-plymouth-apply con sudo"
+fi
+
 install -m 755 "$CUSTOM/shell27-check" "$BIN/shell27-check"
 install -m 755 "$CUSTOM/shell27-health-check" "$BIN/shell27-health-check"
 install -m 755 "$CUSTOM/shell27-estado" "$BIN/shell27-estado"

@@ -7,7 +7,7 @@
 **Hyprland con alma macOS · CachyOS · actualizaciones protegidas**
 
 [![shell27](https://img.shields.io/badge/shell27-0.5.7-000000?style=for-the-badge&logo=apple&logoColor=F5F5F5)](https://github.com/OptiJK181/shell27-Pro)
-[![doctor](https://img.shields.io/badge/doctor-230%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
+[![doctor](https://img.shields.io/badge/doctor-235%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.57.2-2A9D8F?style=for-the-badge)](https://hyprland.org/)
 [![quickshell](https://img.shields.io/badge/quickshell-0.3.2--1-4A90E2?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 
@@ -46,6 +46,7 @@ Limine ni CachyOS.
 | Siri | Type-to-Siri, `wake_word_enabled: false` | responde por teclado, sin «Hey Siri» ni micrófono continuo |
 | AirDrop | HTTPS/TLS local compatible con LocalSend 1.17+ | anuncio y recepción cifrados, sin daemon ruidoso |
 | Login | `greetd` → MacGreeter sincronizado | la pantalla de entrada muestra el mismo fondo y modo |
+| Arranque | Plymouth estilo Apple (`shell27-apple`) | logo tipo Mac al encender; initramfs y hash de Limine actualizados con la herramienta oficial |
 | Sonido | 6 biquads nativos, un solo sink `shell27_eq` | presets reales; cambiar de preset **no baja el slider** |
 | Cristal | blur, sombras, glass y animaciones intactos | motion blur `enabled=false`, `samples=7`: estética sin rastro |
 | GPU | VA-API iHD + rasterizado/zero-copy en Helium, Spotify y Vesktop | vídeo y scroll por hardware; Vesktop en Wayland nativo, sin tocar tema |

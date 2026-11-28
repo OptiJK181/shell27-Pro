@@ -535,6 +535,17 @@ PY
         printf '  - %s opción(es) peligrosa(s) bloqueadas\n' "$blocked"
     fi
 
+    PLY="$CUSTOM/plymouth/shell27-apple"
+    [ -f "$PLY/shell27-apple.plymouth" ] && [ -f "$PLY/shell27-apple.script" ] && [ -f "$PLY/apple.png" ] \
+        && ok "tema Plymouth Apple presente en el maestro" || bad "falta el tema Plymouth Apple en el maestro"
+    cmp -s "$PLY/apple.png" /usr/share/plymouth/themes/shell27-apple/apple.png 2>/dev/null \
+        && ok "tema Plymouth Apple instalado" || bad "el tema Plymouth Apple no está instalado"
+    grep -q '^Theme=shell27-apple' /etc/plymouth/plymouthd.conf 2>/dev/null \
+        && ok "Plymouth Apple es el tema por defecto" || bad "Plymouth no usa shell27-apple"
+    [ -x "$HOME/.local/bin/shell27-plymouth-apply" ] \
+        && ! grep -Eq '2313|[Pp]assword=|[Pp]asswd=' "$HOME/.local/bin/shell27-plymouth-apply" \
+        && ok "reaplicador Plymouth sin clave guardada" || bad "falta el reaplicador Plymouth o guarda una clave"
+
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         errs=$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')
         [ -z "$errs" ] && ok "hyprctl configerrors vacío" || bad "hyprctl configerrors: $errs"

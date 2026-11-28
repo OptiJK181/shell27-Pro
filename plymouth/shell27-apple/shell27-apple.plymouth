@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=shell27 Apple
+Description=Pantalla de arranque estilo Apple para shell27 (Mac mini / Tahoe)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/shell27-apple
+ScriptFile=/usr/share/plymouth/themes/shell27-apple/shell27-apple.script
