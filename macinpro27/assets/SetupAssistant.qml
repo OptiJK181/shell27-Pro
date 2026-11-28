@@ -805,18 +805,18 @@ Scope {
                 }
             }
 
-            // Primer arranque: pantalla estilo Setup Assistant con paleta Golden Gate.
+            // Primer arranque: pantalla estilo Setup Assistant, sin logos de Apple.
             Rectangle {
                 id: helloScreen
                 anchors.fill: parent
                 radius: 16
                 z: 10
                 visible: root.step === 0 && !root.welcomeUpdate
-                color: "#FFFBF4"
+                color: "#F7F8FB"
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#FFFBF3" }
-                    GradientStop { position: 0.5; color: "#F6E7D0" }
-                    GradientStop { position: 1; color: "#C9D2DA" }
+                    GradientStop { position: 0; color: "#FCFDFF" }
+                    GradientStop { position: 0.55; color: "#EEF4FC" }
+                    GradientStop { position: 1; color: "#F6F1FA" }
                 }
                 clip: true
 
@@ -825,21 +825,7 @@ Scope {
                     source: Qt.resolvedUrl("../assets/welcome-glass.svg")
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    opacity: 0.08
-                }
-
-                // Resplandor dorado detrás de los saludos.
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 120
-                    width: 420
-                    height: 320
-                    radius: 160
-                    opacity: 0.34
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: "#FFD9A0" }
-                        GradientStop { position: 1; color: "#FFD9A000" }
-                    }
+                    opacity: 0.10
                 }
 
                 function replay() {
@@ -894,7 +880,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 190
                     text: "Hello"
-                    color: "#2C2A28"
+                    color: "#1D1D1F"
                     font.family: "Nunito"
                     font.pixelSize: 68
                     font.italic: true
@@ -906,7 +892,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 270
                     text: "hola"
-                    color: "#A9702E"
+                    color: "#2E6FA8"
                     font.family: "Nunito"
                     font.pixelSize: 42
                     font.italic: true
@@ -918,7 +904,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 326
                     text: "bonjour"
-                    color: "#5C7180"
+                    color: "#7A5AA8"
                     font.family: "Liberation Serif"
                     font.pixelSize: 36
                     font.italic: true

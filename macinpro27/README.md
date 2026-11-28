@@ -43,10 +43,10 @@ compartido `shell27-lock` y deja los atajos del perfil. Hecho en Mexicali.
 sólo la primera vez (marcador `.hello-seeded`). Al iniciar el shell se abre un
 asistente de **siete pasos** con fondo propio `assets/welcome-glass.svg`:
 
-1. **Bienvenida** — pantalla de primer arranque tipo Setup Assistant: paleta
-   Golden Gate (crema cálido, ámbar y azul grisáceo), logo Apple de la semilla,
-   “Hello / hola / bonjour” en cursiva con animación de entrada, botón
-   `Empezar` y opción de omitir. Puro Mac en Linux, sin descargar nada.
+1. **Bienvenida** — pantalla de primer arranque tipo Setup Assistant: fondo
+   claro, logo Apple de la semilla, “Hello / hola / bonjour” en cursiva con
+   animación de entrada, botón `Empezar` y opción de omitir. Puro Mac en Linux,
+   sin descargar nada.
 2. **Apariencia** — claro/oscuro/auto y color de acento.
 3. **Barra** — estilo, vidrio, altura, blur/vidrio, reloj y fecha.
 4. **Dock** — tamaño de iconos, magnificación, espaciado, ocultado y etiquetas.
