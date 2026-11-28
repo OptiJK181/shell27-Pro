@@ -555,10 +555,13 @@ PY
     grep -q 'is_uninstall' "$CUSTOM/shell27-install.guard" \
         && ok "desinstalación segura (no reaplica ni borra el recuperador)" \
         || bad "falta el manejo de --uninstall en el guard"
-    if [ -d "$CUSTOM/base-installer" ] || [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
-        ok "base local disponible para shell27-recover"
+    if [ -d "$CUSTOM/base-installer/hypr-shell27" ] \
+        && [ -d "$CUSTOM/base-installer/shell27-lock" ] \
+        && [ -d "$CUSTOM/base-installer/shell27" ] \
+        && [ -f "$CUSTOM/base-installer/install.sh" ]; then
+        ok "base completa disponible para shell27-recover"
     else
-        bad "falta la base local para shell27-recover"
+        bad "la base de shell27-recover no está completa"
     fi
 
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
@@ -596,12 +599,9 @@ if [ "$is_uninstall" = 1 ]; then
     echo "==> shell27: bajando el shell antes de desinstalar"
     pkill -f 'shell27-start shell27' 2>/dev/null || true
     pkill -f 'qs -c shell27' 2>/dev/null || true
-    # El instalador original borra esta carpeta al desinstalar: guardarla antes.
-    if [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
-        rm -rf "$CUSTOM/base-installer"
-        cp -a "$HOME/.local/share/shell27/shell27-installer" "$CUSTOM/base-installer"
-        echo "==> shell27: base local respaldada en $CUSTOM/base-installer"
-    fi
+    # La base completa ya vive en $CUSTOM/base-installer; el uninstall del
+    # proyecto no la toca. No copiar la carpeta del instalador gráfico: es
+    # parcial (sin hypr-shell27, lock ni audio).
 fi
 # El doctor debe leer el tema desde gtk/settings.ini y no de una sesión antigua.
 unset QS_ICON_THEME QT_QPA_PLATFORMTHEME
@@ -610,12 +610,9 @@ set +e
 rc=$?
 set -e
 
-# Toda instalación deja una copia estable dentro del maestro, para que un
-# --uninstall posterior no nos deje sin base offline.
-if [ "$is_uninstall" = 0 ] && [ -d "$HOME/.local/share/shell27/shell27-installer" ]; then
-    rm -rf "$CUSTOM/base-installer"
-    cp -a "$HOME/.local/share/shell27/shell27-installer" "$CUSTOM/base-installer"
-fi
+# No volver a copiar ~/.local/share/shell27/shell27-installer al maestro: esa
+# carpeta es sólo la GUI parcial. La base completa se mantiene en base-installer
+# y la gestiona shell27-recover.
 
 if [ "$is_uninstall" = 1 ]; then
     # El instalador borra el symlink de ~/.local/bin/shell27-install y deja

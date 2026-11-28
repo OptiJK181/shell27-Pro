@@ -283,9 +283,11 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
 ── PROBAR OTRO SHELL Y VOLVER ───────────────────────────────────
   No borres ~/.local/share/shell27-custom  (maestro de todos los cambios)
   ni ~/.local/share/shell27               (base local para reinstalar).
-  Dentro del maestro guardamos también base-installer/: aunque el uninstall
-  del proyecto borre ~/.local/share/shell27/shell27-installer, sigues teniendo
-  la base offline. Con esas carpetas intactas no necesitas GitHub ni internet.
+  Dentro del maestro guardamos base-installer/ con el repo COMPLETO (commit
+  018c0dc), no la copia del instalador gráfico (esa venía sin hypr-shell27,
+  sin lock y sin audio). Aunque el uninstall borre
+  ~/.local/share/shell27/shell27-installer, tú sigues teniendo base offline.
+  Con esas carpetas intactas no necesitas GitHub ni internet.
 
   shell27-recover
       Reinstala la base desde ~/.local/share/shell27/shell27-installer,
