@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Instala MacShellTahoe27: copia aislada de MacShell Tahoe con el perfil de shell27.
+# No usa sudo, no toca ~/.config/quickshell/MacShell, no toca discos, greetd, Plymouth ni TLP.
+set -euo pipefail
+
+BASE="${TAHOE27_SRC:-$HOME/Escritorio/shell27-super-tahoe/upstream-macshell}"
+DST="${TAHOE27_QML:-$HOME/.config/quickshell/MacShellTahoe27}"
+CFG="$HOME/.config/tahoe27"
+DATA="$HOME/.local/share/tahoe27"
+BIN="$HOME/.local/bin"
+ORIG="$DST.original"
+PATCH="$(cd "$(dirname "$0")" && pwd)/patch-tahoe.py"
+
+say() { printf '[tahoe27] %s\n' "$*"; }
+die() { printf '[tahoe27] ERROR: %s\n' "$*" >&2; exit 1; }
+
+[ -d "$BASE/MacShell" ] || die "no está la base Tahoe en $BASE"
+command -v qs >/dev/null || die "falta qs (Quickshell)"
+command -v hyprctl >/dev/null || die "falta hyprctl"
+command -v python3 >/dev/null || die "falta python3"
+
+case "${1:-install}" in
+  install|reinstall)
+    say "copiando QML aislado en $DST"
+    mkdir -p "$DST" "$CFG" "$DATA" "$BIN"
+    # Sólo el config QML; jamás MacShell/MacLock originales.
+    rsync -a --delete "$BASE/MacShell/" "$DST/"
+    mkdir -p "$DST/MacLock"
+    rsync -a "$BASE/MacLock/" "$DST/MacLock/"
+
+    say "guardando originales para el doctor"
+    rm -rf "$ORIG"
+    mkdir -p "$ORIG"
+    rsync -a "$DST/" "$ORIG/"
+
+    say "helper de AirDrop aislado"
+    mkdir -p "$DATA/scripts" "$HOME/.cache/tahoe27"
+    cp -a "$BASE/session/scripts/macshell-airdrop.py" "$DATA/scripts/macshell-airdrop.py"
+    chmod +x "$DATA/scripts/macshell-airdrop.py"
+
+    say "aplicando parches del perfil"
+    TAHOE27_QML="$DST" TAHOE27_ORIG="$ORIG" python3 "$PATCH"
+
+    say "preparando ajustes separados"
+    mkdir -p "$CFG/macbar" "$CFG/macdock" "$CFG/macwidgets" "$CFG/macshell" "$DATA/airdrop"
+    for pair in \
+      "$HOME/.config/macbar/settings.json:$CFG/macbar/settings.json" \
+      "$HOME/.config/macdock/settings.json:$CFG/macdock/settings.json" \
+      "$HOME/.config/macdock/pinned.json:$CFG/macdock/pinned.json" \
+      "$HOME/.config/macwidgets/settings.json:$CFG/macwidgets/settings.json" \
+      "$HOME/.config/macshell/widgets.json:$CFG/macshell/widgets.json"; do
+      src="${pair%%:*}"; dst="${pair##*:}"
+      [ -f "$src" ] && [ ! -e "$dst" ] && cp -a "$src" "$dst"
+    done
+
+    say "ambiente Qt con los iconos del perfil"
+    cat > "$CFG/env" <<'EOF'
+QT_LOGGING_RULES="qt.qml.connections=false"
+MALLOC_ARENA_MAX=2
+VDPAU_DRIVER=va_gl
+LIBVA_DRIVER_NAME=iHD
+QS_ICON_THEME=MacOS-Like-Dark
+EOF
+
+    say "instalando controles en $BIN"
+    ROOTDIR="$(cd "$(dirname "$0")/.." && pwd)"
+    cp -a "$ROOTDIR/scripts/tahoe27-ctl" "$BIN/tahoe27-ctl"
+    cp -a "$ROOTDIR/scripts/super-doctor" "$BIN/tahoe27-doctor"
+    cp -a "$ROOTDIR/scripts/tahoe27-siri-type" "$BIN/tahoe27-siri-type"
+    chmod +x "$BIN/tahoe27-ctl" "$BIN/tahoe27-doctor" "$BIN/tahoe27-siri-type" "$PATCH"
+    say "listo. Enciende con: tahoe27-ctl on"
+    ;;
+  doctor)
+    exec "$BIN/tahoe27-doctor" "$@"
+    ;;
+  *)
+    die "uso: super-install [install|reinstall|doctor]"
+    ;;
+esac

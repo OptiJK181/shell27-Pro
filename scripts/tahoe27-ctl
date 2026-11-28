@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Enciende/apaga MacShellTahoe27 sin reiniciar ni tocar la sesión diaria.
+# Los atajos se inyectan en caliente con hyprctl eval y se retiran al apagar.
+set -euo pipefail
+
+CFG="$HOME/.config/quickshell/MacShellTahoe27"
+NAME="MacShellTahoe27"
+KEYFILE="$HOME/.config/tahoe27/keys.txt"
+
+say() { printf '[tahoe27] %s\n' "$*"; }
+die() { printf '[tahoe27] ERROR: %s\n' "$*" >&2; exit 1; }
+# Anclado: evita que pgrep cuente al propio shell que contiene el texto.
+running() { pgrep -af '^([^[:space:]]*/)?qs -c MacShellTahoe27([[:space:]]|$)' >/dev/null 2>&1; }
+
+bind_add() {
+  # hyprctl eval usa "SUPER + KEY" (no "SUPER, KEY") en esta versión.
+  hyprctl eval "hl.bind(\"$1\", hl.dsp.exec_cmd(\"$2\"))" >/dev/null 2>&1 || true
+}
+
+bind_all() {
+  bind_add "SUPER + SHIFT + E" "echo 'Hola Sinaloa' >/tmp/tahoe27-echo.txt"
+  bind_add "SUPER + ALT + B" "qs -c $NAME ipc call tahoe27ui bar"
+  bind_add "SUPER + ALT + G" "qs -c $NAME ipc call gaming toggle"
+  bind_add "SUPER + G" "qs -c $NAME ipc call gaming toggle"
+  bind_add "SUPER + B" "helium-browser"
+  bind_add "SUPER + E" "thunar"
+}
+
+bind_remove() {
+  for k in "SUPER + SHIFT + E" "SUPER + ALT + B" "SUPER + ALT + G" "SUPER + G" "SUPER + B" "SUPER + E"; do
+    hyprctl eval "hl.unbind(\"$k\")" >/dev/null 2>&1 || true
+  done
+}
+
+start_shell() {
+  [ -f "$CFG/shell.qml" ] || die "no está instalado; corre super-install install"
+  if running; then
+    say "ya está encendido"
+  else
+    say "arrancando $NAME"
+    ( set -a; . "$HOME/.config/tahoe27/env" 2>/dev/null || true; set +a
+      setsid -f qs -c "$NAME" >"$HOME/.local/share/tahoe27/qs.log" 2>&1 )
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      running && break
+      sleep 0.3
+    done
+  fi
+  bind_all
+  : > "$KEYFILE"
+  say "encendido. Super+E Thunar, Super+Shift+E eco, Super+G juegos, Super+B Helium, Super+Alt+B barra, Super+Alt+G Goldberg"
+}
+
+stop_shell() {
+  say "apagando $NAME"
+  bind_remove
+  pkill -f '^([^[:space:]]*/)?qs -c MacShellTahoe27([[:space:]]|$)' 2>/dev/null || true
+  # Restauro los tres atajos que hyprland.lua ya tenía, sin recargar la config ni cerrar sesión.
+  bind_add "SUPER + E" "thunar"
+  bind_add "SUPER + B" "gtk-launch helium"
+  bind_add "SUPER + G" "qs -c shell27 ipc call gaming toggle"
+  rm -f "$KEYFILE"
+  say "apagado; atajos originales restaurados, sin reiniciar"
+}
+
+case "${1:-status}" in
+  on|start) start_shell ;;
+  off|stop) stop_shell ;;
+  toggle)
+    if running; then stop_shell; else start_shell; fi ;;
+  eco)
+    # Sólo cambia elEPP de TLP; no enmascara ni activa power-profiles-daemon.
+    if [ "${2:-on}" = on ]; then
+      command -v tlp >/dev/null && printf 'CPU_EPP_ON_AC=performance\nCPU_EPP_ON_BAT=balance_performance\n' > "$HOME/.config/tahoe27/eco.env" || true
+      say "eco marcado (TLP intacto)"
+    else
+      rm -f "$HOME/.config/tahoe27/eco.env"
+      say "eco desactivado"
+    fi ;;
+  status)
+    if running; then say "encendido (pid $(pgrep -af '^([^[:space:]]*/)?qs -c MacShellTahoe27([[:space:]]|$)' | awk '{print $1}' | tr '\n' ' '))"; else say "apagado"; fi
+    [ -f "$KEYFILE" ] && say "atajos inyectados" || say "atajos no inyectados" ;;
+  doctor)
+    exec "$HOME/.local/bin/tahoe27-doctor" "${@:2}" ;;
+  *)
+    die "uso: tahoe27-ctl {on|off|toggle|status|eco [on|off]|doctor}" ;;
+esac
