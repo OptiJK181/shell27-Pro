@@ -17,7 +17,7 @@ secretos y haber revisado las rutas.
 
 ## Estado al publicar
 
-- Doctor: **221 ✓ / 0 ✗**; el doctor verifica TLP persistente, GPU iHD/VA-API y capturas vivas off.
+- Doctor: **222 ✓ / 0 ✗**; el doctor verifica TLP persistente, GPU iHD/VA-API, capturas vivas off y blur propio de Spotlight aligerado.
 - Vesktop usa Wayland nativo y flags GPU reales (wrapper + `.desktop`); Helium descodifica con iHD.
 - quickshell `0.3.2-1` retenido; `0.3.2-1.1` ignorado (compilado contra Qt distinto).
 - blur, sombras, animaciones, iconos macOS, GTK Tahoe y fondos 6K intactos.

@@ -189,6 +189,10 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       shell27 las deja apagadas de forma permanente para quitar caídas de
       frames; el Liquid Glass, el blur, los fondos y las animaciones siguen igual.
 
+  Spotlight: blur propio 9*4 (antes 15*7) desde patch-qml.py.
+      Aligera la apertura del buscador sin tocar el blur del panel, los fondos
+      ni el pop; se reaplica solo con shell27-update / shell27-install.
+
   ~/.config/autostart/*.desktop (Hidden=true)
       Plasma/KDE que no corre en Hyprland queda escondido. Vesktop y
       CachyOS Hello siguen arrancando; Limine no se toca.

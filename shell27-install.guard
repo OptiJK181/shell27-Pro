@@ -230,6 +230,9 @@ doctor_checks() {
     grep -qF 'property bool windowCapture: false' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
         && ! grep -qF '"showThumbs", "windowCapture", "glassLive",' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
         && ok "Spotlight/dock sin capturas vivas (glass y animaciones intactos)" || bad "las capturas vivas volvieron"
+    grep -qF 'blur: 9' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && grep -qF 'blurMul: 4.0' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && ok "blur de Spotlight aligerado (9*4); glass del panel intacto" || bad "el blur de Spotlight volvió a 15*7"
     ! grep -q 'hl.bind("SUPER + B"' "$CUSTOM/shell27-custom.lua" \
         && ok "Super+B no está secuestrado por la barra" || bad "Super+B vuelve a alternar la barra"
     grep -q 'SUPER + ALT + B' "$CUSTOM/shell27-custom.lua" \

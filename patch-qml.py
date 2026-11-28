@@ -136,6 +136,15 @@ PATCHES = {
         ),
     ],
     "panels/MacBar.qml": [
+        # shell27: el blur propio de Spotlight baja de 15*7 a 9*4 (un solo pase
+        # suave). Sólo afecta al panel de búsqueda; el glass, los fondos, los
+        # iconos y la animación de apertura siguen intactos.
+        (
+            '                    blur: 15                                // Spotlight has its own blur: it ignores the global blur slider\n'
+            '                    blurMul: 7.0                   // strong smooth blur (two stacked Gaussian passes); lower to see more refraction, raise to frost more',
+            '                    blur: 9                                 // shell27: blur propio de Spotlight, más ligero\n'
+            '                    blurMul: 4.0                   // shell27: un solo pase suave; glass y pop intactos',
+        ),
         # Software Update: mostrar el perfil shell27 completo y aplicar la
         # actualización segura desde una terminal visible (shell27-syu).
         (
