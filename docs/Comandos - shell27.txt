@@ -253,6 +253,8 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       Tema maestro: logo apple.png, script y .plymouth. Lo conserva el installer.
       apple.svg es el logo original de Apple (Wikimedia Commons: forma de
       dominio público; la marca sigue siendo de Apple). Uso personal, estético.
+      Logo blanco de 100 px, sin pulso, y barra fina al 72% de la pantalla:
+      igual que la pantalla de arranque clásica de macOS.
 
   shell27-plymouth-apply
       Reaplica el tema pidiendo la clave de sudo en pantalla (nunca guardada).
