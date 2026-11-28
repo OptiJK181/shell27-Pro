@@ -545,6 +545,8 @@ PY
     [ -x "$HOME/.local/bin/shell27-plymouth-apply" ] \
         && ! grep -Eq '2313|[Pp]assword=|[Pp]asswd=' "$HOME/.local/bin/shell27-plymouth-apply" \
         && ok "reaplicador Plymouth sin clave guardada" || bad "falta el reaplicador Plymouth o guarda una clave"
+    [ -x "$HOME/.local/bin/shell27-recover" ] && grep -q 'SHELL27_FROM_DIR' "$CUSTOM/shell27-recover" \
+        && ok "recuperación offline (shell27-recover) disponible" || bad "falta shell27-recover"
 
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         errs=$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')

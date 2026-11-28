@@ -270,7 +270,8 @@ install -m 755 "$CUSTOM/shell27-estado" "$BIN/shell27-estado"
 install -m 755 "$CUSTOM/shell27-perf" "$BIN/shell27-perf"
 install -m 755 "$CUSTOM/shell27-hoy" "$BIN/shell27-hoy"
 install -m 755 "$CUSTOM/shell27-audio" "$BIN/shell27-audio"
-echo "  ✓ shell27-check / health-check / estado / perf / hoy / audio instalados"
+install -m 755 "$CUSTOM/shell27-recover" "$BIN/shell27-recover"
+echo "  ✓ shell27-check / health-check / estado / perf / hoy / audio / recover instalados"
 
 # 7b) Apps: GPU sin cambiar apariencia (Helium, Spotify, Vesktop).
 install -m 644 "$CUSTOM/helium-browser-flags.conf" "$HOME/.config/helium-browser-flags.conf"

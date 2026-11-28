@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# shell27-recover: volver a este perfil desde la copia LOCAL, sin GitHub ni red.
+# Úsalo después de borrar/cambiar el shell: reinstala la base, reaplica todos
+# los parches (restore.sh) y termina con el doctor.
+set -euo pipefail
+
+CUSTOM="$HOME/.local/share/shell27-custom"
+BASE="$HOME/.local/share/shell27/shell27-installer"
+GUARD="$HOME/.local/bin/shell27-install"
+
+[ -d "$BASE" ] || { echo "shell27-recover: falta la copia base en $BASE" >&2; exit 1; }
+[ -x "$GUARD" ] || { echo "shell27-recover: falta $GUARD" >&2; exit 1; }
+[ -x "$CUSTOM/restore.sh" ] || { echo "shell27-recover: falta el maestro restore.sh" >&2; exit 1; }
+
+echo "==> shell27-recover: reinstalando desde la copia local"
+SHELL27_FROM_DIR="$BASE" "$GUARD"
+echo "==> shell27-recover: verificando perfil"
+"$GUARD" --doctor

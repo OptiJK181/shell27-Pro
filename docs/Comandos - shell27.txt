@@ -270,3 +270,17 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
 
   El doctor verifica el tema maestro, el instalado, el theme por defecto y que
   el reaplicador no tenga clave escrita. No se edita limine.conf a mano.
+
+── PROBAR OTRO SHELL Y VOLVER ───────────────────────────────────
+  No borres ~/.local/share/shell27-custom  (maestro de todos los cambios)
+  ni ~/.local/share/shell27               (base local para reinstalar).
+  Con esas dos carpetas intactas no necesitas GitHub ni internet.
+
+  shell27-recover
+      Reinstala la base desde ~/.local/share/shell27/shell27-installer,
+      reaplica restore.sh + los patch-*.py y corre el doctor al final.
+      Un solo comando para volver a este perfil cuando quieras.
+
+  Si borras también esas dos carpetas, el espejo público conserva el maestro,
+  pero no los ajustes privados (settings/ y airdrop-tls/): ahí sí necesitas
+  red y tus propias copias.
