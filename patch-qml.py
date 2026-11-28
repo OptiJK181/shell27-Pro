@@ -136,14 +136,27 @@ PATCHES = {
         ),
     ],
     "panels/MacBar.qml": [
-        # shell27: el blur propio de Spotlight baja de 15*7 a 9*4 (un solo pase
-        # suave). Sólo afecta al panel de búsqueda; el glass, los fondos, los
-        # iconos y la animación de apertura siguen intactos.
+        # shell27: blur propio del Spotlight 15*7 -> 7*3 (un solo pase suave).
+        # Afecta sólo al buscador; el glass del panel, los fondos, los iconos y
+        # el pop de apertura siguen igual.
         (
-            '                    blur: 15                                // Spotlight has its own blur: it ignores the global blur slider\n'
-            '                    blurMul: 7.0                   // strong smooth blur (two stacked Gaussian passes); lower to see more refraction, raise to frost more',
+            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
+            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
+            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
+            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
+        ),
+        (
             '                    blur: 9                                 // shell27: blur propio de Spotlight, más ligero\n'
             '                    blurMul: 4.0                   // shell27: un solo pase suave; glass y pop intactos',
+            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
+            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
+        ),
+        # shell27: quitar el screencopy (grim) cada 700 ms mientras Spotlight
+        # está abierto. Medir el color del fondo en vivo obligaba a capturar la
+        # pantalla一直没有停下; el contraste del texto se queda fijo (auto).
+        (
+            '            Timer { interval: 700; repeat: true; running: root.autoContrast && ui.pop !== "" && ui.toastScreen; onTriggered: spotWin.measureLive() }',
+            '            Timer { interval: 700; repeat: true; running: false; onTriggered: spotWin.measureLive() } // shell27: sin screencopy en Spotlight',
         ),
         # Software Update: mostrar el perfil shell27 completo y aplicar la
         # actualización segura desde una terminal visible (shell27-syu).
