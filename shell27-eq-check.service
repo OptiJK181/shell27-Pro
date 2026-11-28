@@ -1,0 +1,7 @@
+[Unit]
+Description=shell27 - comprobar EQ y Bluetooth tras arrancar
+After=shell27-eq.service pipewire.service wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/shell27-eq-check

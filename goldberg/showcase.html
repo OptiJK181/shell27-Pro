@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Goldberg · Showcase</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           background: #000; color: #f5f5f7; font: 15px/1.5 system-ui, sans-serif; }
+    main { width: min(680px, 92vw); }
+    h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 4px; }
+    p.lead { color: #98989f; margin: 0 0 28px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    a { display: block; padding: 18px; border: 1px solid #2a2a2e; border-radius: 14px;
+        color: inherit; text-decoration: none; background: #111114; }
+    a:hover { border-color: #0a84ff; background: #16161b; }
+    strong { display: block; margin-bottom: 4px; }
+    small { color: #86868b; }
+    footer { margin-top: 26px; color: #6e6e73; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Goldberg mode</h1>
+    <p class="lead">Solo es un showcase local y privado. Nada de esto vigila a nadie.</p>
+    <div class="grid">
+      <a href="https://example.com" target="_blank" rel="noopener"><strong>Example</strong><small>Sitio neutro para probar el incógnito</small></a>
+      <a href="https://es.wikipedia.org" target="_blank" rel="noopener"><strong>Wikipedia</strong><small>Referencia general, sin cuenta</small></a>
+      <a href="https://openstreetmap.org" target="_blank" rel="noopener"><strong>OpenStreetMap</strong><small>Mapas abiertos, sin sesión</small></a>
+      <a href="https://www.gnu.org/licenses/" target="_blank" rel="noopener"><strong>Licencias libres</strong><small>Documentación abierta</small></a>
+    </div>
+    <footer>Helium aislado con perfil temporal. Escribe <code>Goldberg</code> o usa Super+Alt+G para salir.</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# shell27-syu: actualización completa del sistema con la red de seguridad de shell27.
+# Lo invoca el interceptor /usr/local/bin/pacman cuando se pide `pacman -Syu`.
+# Nunca se llama a sí mismo: usa /usr/bin/pacman de forma absoluta.
+set -euo pipefail
+
+if [ -n "${SHELL27_SYU_DRY:-}" ]; then
+    echo "shell27-syu [simulación]: pacman -Syu -> shell27-install --update --yes -> shell27-rebuild-quickshell --check -> doctor -> health"
+    exit 0
+fi
+export SHELL27_SYU=1
+
+BIN="$HOME/.local/bin"
+CUSTOM="$HOME/.local/share/shell27-custom"
+
+echo "==> shell27-syu: actualización segura del sistema"
+desc="pre-shell27-syu-$(date +%Y%m%d-%H%M%S)"
+if sudo -n snapper -c root create -d "$desc" >/dev/null 2>&1; then
+    echo "  ✓ snapshot $desc creado"
+else
+    echo "  ! no se pudo crear el snapshot; el envoltorio hará copia de los ajustes" >&2
+fi
+
+set +e
+if [ "$(id -u)" -eq 0 ]; then
+    /usr/bin/pacman -Syu
+else
+    sudo /usr/bin/pacman -Syu
+fi
+pac_rc=$?
+set -e
+if [ "$pac_rc" -ne 0 ]; then
+    echo "  ! pacman -Syu terminó con código $pac_rc; no toco la configuración de shell27" >&2
+    exit "$pac_rc"
+fi
+
+echo "==> shell27-syu: reaplicando perfil protegido, parches y doctor"
+if ! "$BIN/shell27-install" --update --yes; then
+    echo "  ! shell27-install --update falló; aplico restore.sh local" >&2
+    "$CUSTOM/restore.sh" || true
+fi
+"$BIN/shell27-rebuild-quickshell" --check || echo "  ! Qt desalineado: ejecuta shell27-rebuild-quickshell" >&2
+"$BIN/shell27-install" --doctor || true
+"$BIN/shell27-health-check" || true
+echo "==> shell27-syu: listo. Resumen en ~/.local/state/shell27/last-doctor.log"

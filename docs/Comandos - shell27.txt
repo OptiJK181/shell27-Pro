@@ -1,0 +1,244 @@
+COMANDOS ÚTILES — shell27 / Hyprland
+====================================
+
+Todo lo que usamos para mantener y comprobar el escritorio. Ninguno reinicia
+la PC. La contraseña de sudo NUNCA se guarda en scripts.
+
+── MANTENIMIENTO / ACTUALIZACIÓN ────────────────────────────────
+  shell27-install --doctor
+      Comprueba el perfil protegido. Debe terminar en 0 fallos.
+
+  shell27-restore
+      Reaplica TODAS nuestras personalizaciones (fuente única de verdad).
+
+  shell27-check
+      Consulta segura y de sólo lectura: commit, versión, update remoto y
+      resultado del último doctor. NO actualiza nada.
+
+  Ajustes → General → Software Update → "Buscar actualizaciones"
+      (en el buscador de Ajustes escribe "actualizaciones" o "update" y salta
+      directo a General, donde está la fila Software Update).
+      Usa el check-update.sh maestro (instalado por restore.sh): consulta GitHub
+      Y muestra en la propia GUI el doctor, quickshell retenido, pendientes,
+      interceptor de pacman, Bluetooth, EQ y gaming. Sólo lee; no instala nada.
+      El botón "Update" abre una terminal (kitty) con shell27-syu: snapshot,
+      pacman -Syu real, shell27-install --update, rebuild de Qt, doctor y health.
+      El botón "Web" abre las releases por si quieres verlas antes.
+
+  shell27-health-check
+      Ejecuta el doctor, escribe ~/.local/state/shell27/last-doctor.log y
+      avisa sólo si hay fallos. Lo llama el timer diario.
+
+  shell27-estado
+      Regenera ~/Escritorio/Atajos de teclado/ESTADO.md con el resumen actual.
+
+  shell27-update
+      Actualización segura del shell (snapshot, flags protegidos, restore y doctor).
+  pacman -Syu / sudo pacman -Syu
+      Ahora se desvía automáticamente a shell27-syu: snapshot, actualización real
+      del sistema, shell27-install --update --yes, rebuild de Qt, doctor y health.
+      Cualquier otro comando de pacman sigue funcionando normalmente.
+      Actualiza shell27 + paquetes. CUIDADO: no acepta --help ni --version;
+      cualquier argumento se reenvía al instalador y dispara la actualización.
+      Para sólo consultar, usa pacman -Qu y git ls-remote (abajo).
+
+  shell27-rebuild-quickshell
+      Recompila/reescribe los QML generados cuando hicimos un cambio manual.
+
+  shell27-reset
+      Reinicia ajustes de shell27. Úsalo sólo si sabes lo que haces.
+
+  cat ~/.local/share/shell27/state.env
+      Muestra repo, commit instalado y versión del updater.
+
+  pacman -Qu
+      Paquetes pendientes. quickshell debe quedar ignorado en 0.3.2-1.
+
+  git ls-remote https://github.com/hnpf/shell27 HEAD
+      Consulta el commit remoto sin instalar nada.
+
+── SHELL / HYPRLAND ────────────────────────────────────────────
+  hyprctl reload
+      Recarga la configuración de Hyprland.
+
+  hyprctl configerrors
+      Debe quedar vacío.
+
+  qs -c shell27 ipc show
+      Lista todos los comandos IPC disponibles del shell.
+
+  pgrep -xc qs
+      Debe dar 1 (una sola instancia del shell).
+
+  hyprctl layers | grep -c macbar
+      Debe dar 2 (barra + capa auxiliar).
+
+  systemctl --user --failed
+  systemctl --failed
+      Deben dar 0 unidades fallidas.
+
+── GAME MODE (Super+G) ─────────────────────────────────────────
+  qs -c shell27 ipc call gaming toggle
+      Enciende/apaga como Super+G.
+
+  qs -c shell27 ipc call gaming on
+  qs -c shell27 ipc call gaming off
+      Fuerza encendido/apagado.
+
+  Nota: el modo gaming optimizado aplica blur/sombras/dim/animaciones OFF en
+  un solo eval, pausa mpvpaper y bloquea on/off concurrentes. La detección
+  automática es la original: juego a pantalla completa. No hay resume.
+
+  ~/.local/bin/shell27-gamemode on|off|toggle|status
+      Helper del registro real en Feral GameMode.
+
+  ~/.config/hypr-shell27/scripts/shell27-gaming.sh status
+      Muestra estado del modo visual y del helper.
+
+  gdbus call --session --dest com.feralinteractive.GameMode \
+    --object-path /com/feralinteractive/GameMode \
+    --method com.feralinteractive.GameMode.ListGames
+      Lista los juegos registrados (no existe QueryState).
+
+  gamemoded -t
+      Pruebas internas de GameMode: "All Tests Passed!".
+
+  systemctl --user status gamemoded
+      Estado del daemon y del shim ioprio.
+
+  hyprctl getoption decoration:blur:enabled
+  hyprctl getoption decoration:dim_inactive
+  hyprctl getoption animations:enabled
+      En Game Mode deben dar false; al salir, true.
+
+  shell27-perf baseline
+      Guarda una muestra con GameMode apagado (sólo lectura).
+
+  shell27-perf now
+      Muestra la situación actual y compara con la base: blur/sombras/dim/
+      animaciones, gobernador, EPP y turbo, juegos registrados, estado de
+      mpvpaper y CPU de Hyprland y del shell. No enciende ni apaga GameMode.
+
+  shell27-perf clear
+      Borra la muestra base.
+
+── DÍA A DÍA ───────────────────────────────────────────────────
+  shell27-hoy
+      Resumen de un vistazo: arranque del shell, doctor, timer de salud,
+      actualizaciones pendientes, volumen, EQ, Bluetooth, modo gaming y Goldberg.
+      Sólo lee: no ejecuta el doctor ni reinicia nada.
+
+  shell27-audio status
+      Salida, volumen, mute, preset del EQ y dispositivos Bluetooth.
+
+  shell27-audio eq PRESET
+      Cambia el preset del EQ en caliente (Normal, Bass Boost, Soft, Dynamic,
+      Clear, Treble Boost). No reinicia PipeWire y conserva el volumen que
+      muestra el slider: nunca baja a un valor guardado anterior.
+
+  shell27-audio output SINK | mute | unmute
+      Fija la salida (shell27_eq por defecto) o silencia/restaura el volumen.
+
+  helium-browser-flags.conf
+      Optimización de vídeo por GPU (VA-API) de Helium. Se instala desde
+      restore.sh; no cambia la apariencia ni reinicia PipeWire.
+
+── MACSHELL (RESPALDO) ─────────────────────────────────────────
+  qs -c MacShell ipc call gaming toggle|on|off
+      Mismo control en el shell de respaldo.
+
+  ~/.config/hypr-macshell/scripts/macshell-gaming.sh status
+      Estado del Game Mode de MacShell.
+
+  macshell-start
+      Arranca el MacShell de respaldo si algún día se necesita.
+
+── AUDIO / ECUALIZADOR ─────────────────────────────────────────
+  pactl get-default-sink
+      Debe dar shell27_eq.
+
+  pactl set-default-sink shell27_eq
+      Fija la salida real del EQ sin reiniciar PipeWire.
+
+  shell27-eq-check
+      Verifica 6 biquads, preset real y device enlazado.
+
+  shell27-eq-ctl status
+  shell27-eq-ctl set Dynamic
+  shell27-eq-ctl off
+  shell27-eq-ctl check
+  shell27-eq-ctl regenerate
+  shell27-eq-ctl restart
+  shell27-eq-ctl boot
+      Control del EQ real del panel. No reiniciar PipeWire con JBL conectada.
+
+── RENDIMIENTO SIN QUITARLE HERMOSURA ──────────────────────────
+  ~/.config/helium-browser-flags.conf
+  ~/.config/spotify-launcher.conf
+  ~/.config/vesktop-flags.conf
+      VA-API + rasterizado/zero-copy por GPU. No cambian tema, iconos ni
+      animaciones; se aplican al abrir cada app de nuevo.
+
+  ~/.config/autostart/*.desktop (Hidden=true)
+      Plasma/KDE que no corre en Hyprland queda escondido. Vesktop y
+      CachyOS Hello siguen arrancando; Limine no se toca.
+
+  /etc/tlp.d/99-shell27-perf.conf
+      intel_pstate HWP equilibrado: governor powersave del driver P-state
+      (no es modo lento), EPP balance_performance, turbo y 4.8 GHz intactos.
+      No activa thermald ni power-profiles-daemon.
+
+── BLUETOOTH ───────────────────────────────────────────────────
+  shell27-bluetooth-autoconnect status
+  shell27-bluetooth-autoconnect connect
+  shell27-bluetooth-autoconnect now        # forzar conexión (rearma tras emparejar)
+  shell27-bluetooth-autoconnect on|off
+  shell27-bluetooth-autoconnect skip MAC
+  shell27-bluetooth-autoconnect unskip MAC
+  shell27-bluetooth-autoconnect rearm MAC
+      Reconexión genérica. Si un dispositivo falla, NO se reintenta solo:
+      empareja/conecta el dispositivo a mano (se detecta solo), usa 'now' o
+      'rearm MAC' para volver a incluirlo sin forzar la conexión.
+
+  systemctl --user status shell27-bluetooth-autoconnect.timer
+      Timer cada 2 minutos.
+
+  bluetoothctl devices Connected
+      Dispositivos conectados ahora.
+
+── ECO / GOLDBERG / OTROS IPC ──────────────────────────────────
+  qs -c shell27 ipc call eco toggle|on|off
+      Modo foco/eco (Super+Mayús+E).
+
+  goldberg enable|disable|toggle|status|apps|timer <min|off>
+      Modo privado (Super+Alt+G).
+
+  qs -c shell27 ipc call goldberg on
+  qs -c shell27 ipc call goldberg restore <bar> <dock> <spotlight> <cc> <notifs> <dnd> <screenshot> <widgets>
+      Versión IPC del modo Goldberg.
+
+  qs -c shell27 ipc call airdrop open|scan
+      Abre/escanea AirDrop (HTTPS, interoperable con LocalSend).
+
+  qs -c shell27 ipc call siri toggle|open_type
+      Siri sin wake word; se mantiene Type-to-Siri.
+
+── VIDEO / DRIVERS INTEL ───────────────────────────────────────
+  vainfo
+      Debe usar iHD 26.3.5.
+
+  glxinfo -B
+      UHD 620 con Accelerated: yes.
+
+  pacman -Q quickshell
+      Debe dar quickshell 0.3.2-1 (versión retenida).
+
+── NO HACER ────────────────────────────────────────────────────
+  reboot / shutdown
+      El asistente no ejecuta reboot. No hace falta para estos cambios.
+
+  shell27-install --use-bundled-hyprland|--auto-update|--enable-sddm|--gui|--low-power
+      Opciones bloqueadas: romperían el perfil protegido.
+
+  Guardar la contraseña en un script
+      Nunca. sudo sólo inline o con SUDO_PASS en la sesión, jamás en archivos.

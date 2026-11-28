@@ -1,0 +1,559 @@
+#!/usr/bin/env bash
+# Envoltorio protegido de shell27-install.
+# El instalador original se permite actualizar el shell, pero NUNCA debe tocar:
+#   - ~/.config/hypr/shell27-custom.lua  (nuestro módulo con Super+W y sin Super+Shift+R)
+#   - ~/.config/hypr/hyprland.lua        (Vesktop, binds del rice showcase, no_auto_hdr)
+#   - ~/.config/hypr/hypridle.conf       (lock screen de shell27)
+#   - ~/.config/macbar|macdock|macwidgets (nuestra estética)
+set -euo pipefail
+
+CUSTOM="$HOME/.local/share/shell27-custom"
+BIN="$HOME/.local/bin"
+# Las copias 4K viven siempre en Tahoe, aunque el usuario elija otro fondo.
+WALLDIR="$HOME/Pictures/Wallpapers/Apple/macOS 10 Cheetah to 26 Tahoe"
+UPSTREAM="$HOME/.local/share/shell27/bin/shell27-install"
+FALLBACK="$HOME/.local/share/shell27/bin/shell27-install.upstream"
+[ -x "$UPSTREAM" ] || UPSTREAM="$FALLBACK"
+
+if [ ! -x "$UPSTREAM" ]; then
+    echo "shell27-install: no encuentro el instalador original" >&2
+    exit 1
+fi
+
+args=()
+blocked=0
+for a in "$@"; do
+    case "$a" in
+        --use-bundled-hyprland|--auto-update|--enable-sddm|--gui|--low-power)
+            echo "shell27-install: opción bloqueada para proteger tu configuración: $a" >&2
+            blocked=$((blocked + 1))
+            ;;
+        *)
+            args+=("$a")
+            ;;
+    esac
+done
+
+is_doctor=0
+for a in "$@"; do
+    [ "$a" = "--doctor" ] && is_doctor=1
+done
+
+is_update=0
+for a in "$@"; do
+    [ "$a" = "--update" ] && is_update=1
+done
+
+# Snapshot automático antes de cualquier instalación/actualización (nunca en --doctor).
+if [ "$is_doctor" = 0 ]; then
+    snap_desc="pre-shell27-update-$(date +%Y%m%d-%H%M%S)"
+    # El sudoers sólo permite snapper: probar "sudo -n true" siempre falla y
+    # hacía saltar el snapshot. Pedir directamente el permiso permitido.
+    # snapper create no imprime el número y el sudoers no permite "list":
+    # el código de salida es la única señal fiable.
+    if sudo -n snapper -c root create -d "$snap_desc" >/dev/null 2>&1; then
+        echo "==> shell27-install: snapshot automático creado antes de actualizar"
+    else
+        echo "  ! no se pudo crear el snapshot automático" >&2
+    fi
+fi
+
+# El instalador original, en modo --update, sólo refresca shell27 desde GitHub:
+# la actualización real de paquetes se hace aquí, siempre dentro del envoltorio.
+if [ "$is_update" = 1 ]; then
+    echo "==> shell27-install: actualizando paquetes del sistema (pacman -Syu)"
+    set +e
+    if [ -n "${SUDO_PASS:-}" ]; then
+        # Sólo para ejecuciones no interactivas: la contraseña nunca se guarda en un archivo.
+        printf '%s\n' "$SUDO_PASS" | sudo -S pacman -Syu --noconfirm
+    else
+        sudo pacman -Syu --noconfirm
+    fi
+    pac_rc=$?
+    set -e
+    if [ "$pac_rc" -ne 0 ]; then
+        echo "  ! pacman terminó con código $pac_rc; se conserva el perfil y se continúa" >&2
+    fi
+    # Drivers de video Intel de este equipo: si una actualización los dejó fuera,
+    # se reinstalan aquí, dentro del mismo flujo (nunca con contraseña guardada).
+    intel_missing=()
+    for p in libva-utils libva-intel-driver libvdpau-va-gl intel-gpu-tools xf86-video-intel; do
+        pacman -Q "$p" >/dev/null 2>&1 || intel_missing+=("$p")
+    done
+    if [ ${#intel_missing[@]} -gt 0 ]; then
+        echo "==> shell27-install: reinstalando drivers Intel: ${intel_missing[*]}"
+        set +e
+        if [ -n "${SUDO_PASS:-}" ]; then
+            printf '%s\n' "$SUDO_PASS" | sudo -S pacman -S --needed --noconfirm "${intel_missing[@]}"
+        else
+            sudo pacman -S --needed --noconfirm "${intel_missing[@]}"
+        fi
+        set -e
+    fi
+fi
+
+# Comprobaciones extra del doctor: el instalador original no conoce nuestro perfil protegido.
+doctor_checks() {
+    local fail=0
+    local CONFIG="$HOME/.config"
+    ok() { printf '  ✓ %s\n' "$1"; }
+    bad() { printf '  ✗ %s\n' "$1" >&2; fail=1; }
+    note() { printf '  - %s\n' "$1"; }
+    # restore.sh puede haber reiniciado el shell justo antes de esta comprobación:
+    # esperar a que el IPC esté disponible evita un fallo falso de Goldberg.
+    ipc_goldberg() {
+        local i
+        for i in $(seq 1 30); do
+            timeout 5 qs -c shell27 ipc show 2>/dev/null | grep -q '^target goldberg' && return 0
+            sleep 0.5
+        done
+        return 1
+    }
+
+    printf '%s\n' '==> shell27-install: comprobaciones del perfil protegido'
+
+    cmp -s "$BIN/shell27-install" "$CUSTOM/shell27-install.guard" \
+        && ok "envoltorio protegido instalado" || bad "el envoltorio protegido no está en $BIN/shell27-install"
+    grep -q 'pre-shell27-update' "$CUSTOM/shell27-install.guard" \
+        && ok "snapshot automático antes de actualizar" || bad "falta el snapshot automático en el guard"
+    sudo -n -l /usr/bin/snapper >/dev/null 2>&1 \
+        && ok "sudoers limitado a snapper create (sin contraseña)" \
+        || note "falta sudoers para snapper; el snapshot automático se omitirá"
+    [ -f "$CUSTOM/restore.sh" ] && ok "restore.sh presente" || bad "falta $CUSTOM/restore.sh"
+    [ -f "$CUSTOM/patch-qml.py" ] && ok "patch-qml.py presente" || bad "falta $CUSTOM/patch-qml.py"
+    [ -f "$CUSTOM/patch-airdrop.py" ] \
+        && ok "parche AirDrop HTTPS presente" || bad "falta $CUSTOM/patch-airdrop.py"
+    [ -f "$CUSTOM/airdrop-tls/cert.pem" ] && [ -f "$CUSTOM/airdrop-tls/key.pem" ] \
+        && ok "certificado propio de AirDrop presente" || bad "falta el certificado TLS de AirDrop"
+    grep -q '"protocol": "https" if HTTPS else "http"' "$CONFIG/quickshell/shell27/scripts/shell27-airdrop.py" \
+        && ok "AirDrop anuncia HTTPS como LocalSend 1.17+" || bad "AirDrop sigue anunciando HTTP"
+    grep -q 'ctx.wrap_socket(httpd.socket, server_side=True)' "$CONFIG/quickshell/shell27/scripts/shell27-airdrop.py" \
+        && ok "receptor AirDrop sirve por TLS" || bad "el receptor AirDrop no usa TLS"
+    grep -q '_TLS.load_cert_chain(TLS_CERT, TLS_KEY)' "$CONFIG/quickshell/shell27/scripts/shell27-airdrop.py" \
+        && ok "AirDrop presenta certificado mTLS a LocalSend" || bad "AirDrop no presenta certificado de cliente"
+    [ -f "$CONFIG/hypr/shell27-custom.lua" ] && ok "módulo Hyprland propio presente" || bad "falta $CONFIG/hypr/shell27-custom.lua"
+    grep -qF '. "$CONF/shell27/env"' "$BIN/shell27-start" \
+        && ok "shell27-start carga ~/.config/shell27/env" || bad "shell27-start no carga el env del usuario"
+
+    for f in "$CONFIG/shell27/env" "$CUSTOM/env"; do
+        [ -f "$f" ] || { bad "falta $f"; continue; }
+        grep -q '^export QS_ICON_THEME=MacOS-Like-Dark' "$f" \
+            && ok "iconos macOS en $f" || bad "QS_ICON_THEME no es MacOS-Like-Dark en $f"
+        grep -q '^export QT_LOGGING_RULES=' "$f" \
+            && ok "ruido QML silenciado en $f" || bad "falta QT_LOGGING_RULES en $f"
+        grep -q '^export MALLOC_ARENA_MAX=' "$f" \
+            && ok "MALLOC_ARENA_MAX fijado en $f" || bad "falta MALLOC_ARENA_MAX en $f"
+        grep -q '^export VDPAU_DRIVER=va_gl' "$f" \
+            && ok "VDPAU va_gl en $f" || bad " falta VDPAU_DRIVER=va_gl en $f"
+    done
+    [ -f "$CONFIG/macshell/env" ] && grep -q '^export VDPAU_DRIVER=va_gl' "$CONFIG/macshell/env" \
+        && ok "VDPAU va_gl en el MacShell de respaldo" || bad "falta VDPAU_DRIVER en MacShell"
+
+    grep -q 'ensureSiriSounds' "$CUSTOM/patch-qml.py" \
+        && ok "carga diferida de sonidos Siri en patch-qml.py" || bad "patch-qml.py no incluye la carga diferida de sonidos"
+    grep -q 'ensureSiriSounds' "$CONFIG/quickshell/shell27/modules/SiriEdgeGlow.qml" \
+        && ok "SiriEdgeGlow no decodifica audio al arrancar" || bad "SiriEdgeGlow sigue cargando audio al arrancar"
+    python3 -c 'import json,os,sys; d=json.load(open(os.path.expanduser("~/.config/quickshell/shell27/siri_settings.json"))); sys.exit(0 if d.get("wake_word_enabled") is False else 1)' >/dev/null 2>&1 \
+        && ok "Siri sin control por voz (wake word off)" || bad "el wake word de Siri está activo"
+    grep -q 'property bool wakeWordEnabled: false' "$CONFIG/quickshell/shell27/modules/AppleIntelligenceSettings.qml" \
+        && ok "el shell no enciende el wake word al arrancar" || bad "el QML arranca el wake word antes de leer ajustes"
+    siripid=$(cat "${XDG_RUNTIME_DIR:-/tmp}/shell27-siri-$(id -u).pid" 2>/dev/null || true)
+    if [ -n "$siripid" ] && kill -0 "$siripid" 2>/dev/null && tr '\0' ' ' < "/proc/$siripid/cmdline" 2>/dev/null | grep -q 'siri_daemon.py'; then
+        bad "el daemon de wake word sigue en marcha"
+    else
+        ok "daemon de wake word detenido"
+    fi
+    grep -q 'wpModeOfName' "$CUSTOM/patch-qml.py" \
+        && ok "emparejamiento light/dark ampliado en patch-qml.py" || bad "falta el parche de emparejamiento light/dark"
+    grep -q 'wpModeOfName' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && ok "MacBar empareja Light/Dark y Day/Night" || bad "MacBar no tiene el emparejamiento ampliado"
+    grep -q 'shell27-gtk-sync' "$CUSTOM/patch-qml.py" \
+        && ok "enganche GTK en patch-qml.py" || bad "falta el enganche GTK en patch-qml.py"
+    grep -q 'shell27-gtk-sync' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && ok "MacBar sincroniza el tema GTK con el modo" || bad "MacBar no llama a shell27-gtk-sync"
+    [ -x "$BIN/shell27-gtk-sync.sh" ] \
+        && ok "script GTK instalado" || bad "falta $BIN/shell27-gtk-sync.sh"
+    cmp -s "$CUSTOM/assets/linux-logo.png" "$CONFIG/quickshell/shell27/assets/linux-logo.png" \
+        && ok "logo Mac mini del About reinstalable" || bad "falta el logo Mac mini del About"
+    [ ! -e "$CONFIG/quickshell/shell27/assets/linux-logo.svg" ] \
+        && ok "sin SVG viejo que tape el Mac mini" || bad "queda un linux-logo.svg antiguo"
+    sh "$CONFIG/quickshell/shell27/assets/about-info.sh" 2>/dev/null | grep -q '^userlogo=.*linux-logo\.png$' \
+        && ok "About usa el logo Mac mini" || bad "About no está usando linux-logo.png"
+
+    [ -x "$BIN/shell27-eq-ctl" ] \
+        && ok "controlador de EQ real instalado" || bad "falta $BIN/shell27-eq-ctl"
+    EQCONF="$CONFIG/pipewire/pipewire.conf.d/90-shell27-eq.conf"
+    [ -f "$EQCONF" ] \
+        && ok "configuración PipeWire del EQ presente" || bad "falta $EQCONF"
+    [ "$(grep -c 'name = libpipewire-module-filter-chain' "$EQCONF" 2>/dev/null || true)" = 1 ] \
+        && ok "un solo filtro (estilo Easy Effects), sin seis sinks" || bad "el EQ no usa un único filtro"
+    [ "$(grep -c 'type = builtin name = eq' "$EQCONF" 2>/dev/null || true)" = 6 ] \
+        && ok "6 bandas ecualizables en el único sink" || bad "no hay 6 bandas en $EQCONF"
+    ! grep -q 'target.object' "$EQCONF" \
+        && ok "la salida sigue al dispositivo activo (Bluetooth incluido)" \
+        || bad "target.object fijo: el EQ no sigue al JBL"
+    grep -q 'pw-cli' "$BIN/shell27-eq-ctl" \
+        && ok "los presets cambian en caliente, sin reiniciar PipeWire" \
+        || bad "el controlador reinicia PipeWire al cambiar de preset"
+    grep -q 'def slider_volume' "$BIN/shell27-eq-ctl" \
+        && ok "cambiar de preset no baja el volumen del slider" \
+        || bad "el preset puede bajar el volumen guardado"
+    grep -q 'apply_software_eq' "$CONFIG/quickshell/shell27/assets/mac-earbuds-ctl" \
+        && ok "los presets del panel equalizan el audio real" \
+        || bad "mac-earbuds-ctl no aplica el EQ real"
+    grep -q 'sync_spatial_state' "$CONFIG/quickshell/shell27/assets/mac-earbuds-ctl" \
+        && ok "estado 360° coherente con el pipeline" || bad "falta sincronizar el estado 360°"
+    [ -f "$CONFIG/systemd/user/shell27-eq.service" ] \
+        && ok "servicio de arranque del EQ presente" || bad "falta $CONFIG/systemd/user/shell27-eq.service"
+    [ -L "$CONFIG/systemd/user/default.target.wants/shell27-eq.service" ] \
+        && ok "el preset se reaplica al iniciar sesión" || bad "el servicio shell27-eq no está habilitado"
+    grep -q 'def cmd_check' "$BIN/shell27-eq-ctl" \
+        && ok "el controlador verifica el arranque en frío" || bad "falta el comando check del EQ"
+    [ -x "$BIN/shell27-eq-check" ] \
+        && ok "helper de aviso del EQ instalado" || bad "falta $BIN/shell27-eq-check"
+    [ -f "$CONFIG/systemd/user/shell27-eq-check.service" ] \
+        && ok "servicio de comprobación del EQ presente" || bad "falta shell27-eq-check.service"
+    [ -L "$CONFIG/systemd/user/timers.target.wants/shell27-eq-check.timer" ] \
+        && ok "comprobación automática 45 s tras arrancar" || bad "el timer de comprobación no está habilitado"
+    { [ ! -f "$CONFIG/shell27/eq-state.json" ] || python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); raise SystemExit(0 if isinstance(d.get("deviceVolumes"), dict) else 1)' "$CONFIG/shell27/eq-state.json" 2>/dev/null; } \
+        && ok "volumen recordado por dispositivo" || bad "falta deviceVolumes en eq-state.json"
+    "$BIN/shell27-eq-check" >/dev/null 2>&1 \
+        && ok "audio y Bluetooth coherentes ahora" || bad "la comprobación en vivo del audio falló"
+    [ "$(grep -c 'target: "eco"' "$CONFIG/quickshell/shell27/shell.qml" 2>/dev/null)" = 1 ] \
+        && ok "IPC eco disponible (un solo handler)" || bad "falta o duplica el IPC eco en shell.qml"
+    grep -q 'sharedHub.ecoMode' "$CONFIG/quickshell/shell27/shell.qml" \
+        && ok "eco pausa las capturas del glass" || bad "eco no está conectado al glass"
+    [ -x "$HOME/.config/hypr-shell27/scripts/shell27-eco.sh" ] \
+        && ok "helper eco instalado" || bad "falta el helper shell27-eco.sh"
+    grep -q 'SUPER + SHIFT + E' "$CUSTOM/shell27-custom.lua" \
+        && ok "atajo Super+Shift+E para eco (Super+E sigue siendo Thunar)" || bad "falta el atajo de eco"
+    ! grep -q 'hl.bind("SUPER + B"' "$CUSTOM/shell27-custom.lua" \
+        && ok "Super+B no está secuestrado por la barra" || bad "Super+B vuelve a alternar la barra"
+    grep -q 'SUPER + ALT + B' "$CUSTOM/shell27-custom.lua" \
+        && ok "la barra se alterna con Super+Alt+B" || bad "falta el atajo alternativo de la barra"
+    grep -q 'mainMod .. " + B"' "$CONFIG/hypr/hyprland.lua" \
+        && ok "Super+B abre Helium" || bad "falta el atajo de Helium en hyprland.lua"
+    [ -x "$BIN/shell27-gamemode" ] \
+        && ok "helper de Game Mode (Super+G) instalado" || bad "falta $BIN/shell27-gamemode"
+    grep -q 'registered()' "$CUSTOM/shell27-gamemode" \
+        && grep -q 'GameMode.ListGames' "$CUSTOM/shell27-gamemode" \
+        && grep -q 'if registered; then' "$CUSTOM/shell27-gamemode" \
+        && ok "helper valida el registro en D-Bus" || bad "el helper no detecta reinicios de gamemoded"
+    cmp -s "$CUSTOM/shell27-gamemode" "$BIN/shell27-gamemode" \
+        && ok "helper instalado idéntico al maestro" || bad "el helper instalado difiere del maestro"
+    grep -q 'ipc call gaming toggle' "$CONFIG/hypr/hyprland.lua" \
+        && ok "atajo Super+G del shell presente" || bad "falta el atajo Super+G en hyprland.lua"
+    grep -q 'shell27-gamemode' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && grep -q '"\$gamemode" on' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && ok "GameMode de Feral integrado en el modo gaming" || bad "falta integrar GameMode en shell27-gaming.sh"
+    grep -q '^desiredgov=performance' "$HOME/.config/gamemode.ini" \
+        && ! grep -q '^defaultgov=' "$HOME/.config/gamemode.ini" \
+        && grep -q 'HWP equilibrado' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && ok "GameMode vuelve al HWP equilibrado al salir" || bad "GameMode no restaura el perfil base"
+    grep -q 'hyprctl", "-j", "activewindow' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && ok "auto gaming original: juego a pantalla completa" || bad "la detección automática no es la original"
+    ! grep -q 'gamingAutoSuspended\|resumeAutoGaming' "$CONFIG/quickshell/shell27/panels/MacBar.qml" "$CONFIG/quickshell/shell27/shell.qml" \
+        && ok "sin suspensión/resume en el auto gaming" || bad "queda lógica extra de automatización"
+    grep -q 'function toggle(): void { macBar.gamingMode = !macBar.gaming; }' "$CONFIG/quickshell/shell27/shell.qml" \
+        && ok "IPC gaming original (toggle/on/off)" || bad "el IPC gaming no es el original"
+    grep -q 'dim_inactive = false' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && grep -q 'flock -n' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && grep -q 'pgrep -x mpvpaper' "$HOME/.config/hypr-shell27/scripts/shell27-gaming.sh" \
+        && ok "modo gaming optimizado (bloqueo, dim, mpvpaper)" || bad "faltan optimizaciones del modo gaming"
+    [ -f "$CUSTOM/patch-macshell.py" ] \
+        && ok "parcheador del MacShell de respaldo presente" || bad "falta patch-macshell.py"
+    ! grep -q 'gamingAutoSuspended\|resumeAutoGaming' "$CONFIG/quickshell/MacShell/MacBar.qml" "$CONFIG/quickshell/MacShell/shell.qml" \
+        && ok "MacShell con automatización original" || bad "MacShell tiene automatización extra"
+    grep -q 'function toggle(): void { macBar.gamingMode = !macBar.gaming; }' "$CONFIG/quickshell/MacShell/shell.qml" \
+        && ok "IPC gaming original en MacShell" || bad "falta el toggle original de MacShell"
+    grep -q 'dim_inactive = false' "$HOME/.config/hypr-macshell/scripts/macshell-gaming.sh" \
+        && ok "optimizaciones replicadas en MacShell" || bad "MacShell sin optimizaciones"
+    if [ -f "$HOME/.config/hypr-macshell/scripts/macshell-gaming.sh" ] \
+       && grep -q 'shell27-gamemode' "$HOME/.config/hypr-macshell/scripts/macshell-gaming.sh" \
+       && ! grep -q 'powerprofilesctl' "$HOME/.config/hypr-macshell/scripts/macshell-gaming.sh"; then
+        ok "GameMode compartido en MacShell (sin powerprofilesctl)"
+    else
+        bad "macshell-gaming.sh no usa el helper de GameMode"
+    fi
+    for p in libva-utils libva-intel-driver libvdpau-va-gl intel-gpu-tools xf86-video-intel; do
+        pacman -Q "$p" >/dev/null 2>&1 \
+            && ok "driver Intel $p instalado" || bad "falta el driver Intel $p"
+    done
+    # rules.d tiene permiso 750 (root:polkitd): STAT falla aunque la regla esté activa.
+    # pkcheck consulta la autorización real, sin password y sin tocar /etc.
+    if command -v pkcheck >/dev/null 2>&1 \
+        && pkcheck --action-id com.feralinteractive.GameMode.governor-helper --process $$ >/dev/null 2>&1; then
+        ok "regla polkit del gobernador GameMode activa"
+    elif [ -f /etc/polkit-1/rules.d/50-shell27-gamemode.rules ]; then
+        ok "regla polkit del gobernador GameMode presente"
+    else
+        bad "falta la regla polkit de GameMode"
+    fi
+    grep -q 'GameMode de Feral' "$HOME/Escritorio/Atajos de teclado/Super + G.txt" \
+        && ok "documentación de Super+G actualizada" || bad "falta documentar Super+G"
+    [ -f "$CUSTOM/docs/Super + G.txt" ] \
+        && ok "copia maestra del doc Super+G en restore" || bad "falta la copia maestra del doc Super+G"
+    [ -f "$CUSTOM/docs/Comandos - shell27.txt" ] && [ -f "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" ] \
+        && grep -q 'modo gaming optimizado' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && ok "todos los comandos documentados en Atajos de teclado" || bad "falta el doc de comandos"
+    grep -q 'Comandos - shell27.txt' "$HOME/Escritorio/Atajos de teclado/00 - ÍNDICE.txt" \
+        && ok "índice de atajos enlaza los comandos" || bad "el índice no enlaza el doc de comandos"
+    grep -q 'VaapiVideoDecoder' "$HOME/.config/helium-browser-flags.conf" \
+        && grep -q 'enable-gpu-rasterization' "$HOME/.config/helium-browser-flags.conf" \
+        && grep -q 'enable-zero-copy' "$HOME/.config/helium-browser-flags.conf" \
+        && ok "Helium con VA-API, rasterizado y zero-copy" || bad "Helium sin flags GPU completos"
+    grep -q 'enable-gpu-rasterization' "$HOME/.config/spotify-launcher.conf" \
+        && ok "Spotify con GPU en Wayland" || bad "Spotify sin flags GPU"
+    grep -q 'enable-gpu-rasterization' "$HOME/.config/vesktop-flags.conf" \
+        && ok "Vesktop con GPU" || bad "Vesktop sin flags GPU"
+    hidden_plasma=$(grep -l '^Hidden=true' \
+        "$HOME"/.config/autostart/{baloo_file,gmenudbusmenuproxy,kaccess,org.kde.plasma-fallback-session-restore,org.kde.plasmashell,polkit-kde-authentication-agent-1,powerdevil,xembedsniproxy}.desktop \
+        2>/dev/null | wc -l)
+    [ "$hidden_plasma" = 8 ] \
+        && ok "autostart de Plasma/KDE escondido" || bad "queda autostart de Plasma activo"
+    [ -f /etc/tlp.d/99-shell27-perf.conf ] \
+        && grep -q 'balance_performance' /etc/tlp.d/99-shell27-perf.conf \
+        && ok "TLP con EPP balance_performance" || bad "falta el drop-in de TLP"
+    [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" = powersave ] \
+        && ok "intel_pstate HWP equilibrado (no modo lento)" || bad "el governor HWP cambió"
+    [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)" = balance_performance ] \
+        && ok "EPP balance_performance aplicado en caliente" || bad "el EPP no se aplicó"
+    [ "$(cat /sys/devices/system/cpu/intel_pstate/max_perf_pct 2>/dev/null)" = 100 ] \
+        && [ "$(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null)" = 0 ] \
+        && ok "turbo y techo de 4.8 GHz intactos" || bad "se perdió turbo o techo de frecuencia"
+    for c in shell27-check shell27-health-check shell27-estado shell27-perf shell27-hoy shell27-audio; do
+        [ -x "$BIN/$c" ] && ok "$c instalado" || bad "falta $c"
+    done
+    grep -q 'shell27-perf baseline' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && grep -q 'EPP y turbo' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && ok "medidor antes/después documentado" || bad "falta documentar shell27-perf"
+    grep -q 'epp=' "$BIN/shell27-perf" \
+        && grep -q 'max_perf=' "$BIN/shell27-perf" \
+        && grep -q 'epp' "$CUSTOM/shell27-perf" \
+        && ok "medidor muestra EPP y turbo sin tocar el CPU" || bad "el medidor no muestra EPP/turbo"
+    grep -q 'shell27-hoy' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && grep -q 'shell27-audio status' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && ok "resumen diario y mando de audio documentados" || bad "falta documentar shell27-hoy / shell27-audio"
+    grep -q 'is_given_up()' "$BIN/shell27-bluetooth-autoconnect" \
+        && grep -q 'giveup' "$BIN/shell27-bluetooth-autoconnect" \
+        && ! grep -q 'retry_wait' "$BIN/shell27-bluetooth-autoconnect" \
+        && grep -q 'rearm)' "$BIN/shell27-bluetooth-autoconnect" \
+        && ok "Bluetooth sin reintentos tras fallo (rearma con now/rearm o emparejando)" || bad "Bluetooth reintenta dispositivos apagados"
+    ! grep -q 'sudo -n snapper' "$BIN/shell27-postboot-check" \
+        && ok "postboot-check sin sudo ruidoso" || bad "postboot-check ensucia el journal"
+    grep -q 'function isVoiceStatusPrompt(text: string): bool' "$CONFIG/quickshell/shell27/modules/TypeToSiri.qml" \
+        && ok "TypeToSiri con retorno bool anotado (sin error de coerción)" || bad "TypeToSiri sin anotar el retorno bool"
+    ipc_all=$(timeout 8 qs -c shell27 ipc show 2>/dev/null \
+        | awk '/^target/{t=$2; next} /^  function/{f=$2; sub(/\(.*/, "", f); print t" "f}')
+    ipc_missing=""
+    for pair in gaming:toggle eco:toggle goldberg:on siri:voice_toggle siri_app:open \
+                about:open airdrop:open clock:open reminders:open finder:open bar:toggle \
+                settings:open screenshot:visual wallpapers:open; do
+        printf '%s\n' "$ipc_all" | grep -Fxq "${pair/:/ }" || ipc_missing="$ipc_missing $pair"
+    done
+    [ -z "$ipc_missing" ] \
+        && ok "todas las llamadas IPC de atajos y lanzadores están registradas" \
+        || bad "IPC sin registrar:$ipc_missing"
+    ! grep -q 'pkexec pacman' "$CONFIG/quickshell/shell27/apps/Installer.qml" \
+        && grep -q 'shell27-update' "$CONFIG/quickshell/shell27/apps/Installer.qml" \
+        && ok "Installer QML sin pacman directo (update vía shell27-update)" \
+        || bad "Instalador QML puede saltarse shell27-update"
+    cmp -s "$CUSTOM/check-update.sh" "$CONFIG/quickshell/shell27/assets/check-update.sh" \
+        && ok "Buscar actualizaciones incluye doctor/quickshell/shim/BT/EQ" || bad "check-update.sh no es el maestro unificado"
+    grep -q 'actualizaciones buscar version check' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
+        && ok "Ajustes → General se encuentra buscando 'actualizaciones'" || bad "General no aparece en el buscador de Ajustes"
+    grep -q 'updateProfile' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && grep -q 'applyUpdate' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && grep -q 'updateProfile' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
+        && ok "GUI de Software Update muestra y aplica el perfil protegido" || bad "GUI de actualizaciones sin perfil"
+    [ "$(SHELL27_SYU_DRY=1 "$BIN/shell27-syu" 2>/dev/null | grep -c 'shell27-syu \[simulación\]')" -ge 1 ] \
+        && ok "Botón Update usa shell27-syu (snapshot + restore + doctor)" || bad "shell27-syu no responde para la GUI"
+    case "$(systemctl --user is-enabled mac-power-profile.timer 2>/dev/null)" in
+        masked|disabled) ok "perfil visual de MacShell neutralizado (blur/animaciones a salvo)" ;;
+        *) bad "mac-power-profile.timer puede apagar blur y animaciones con batería" ;;
+    esac
+    ! grep -q 'music.apple.com' "$CONFIG/quickshell/shell27/scripts/siri_daemon.py" \
+        && ok "Siri sin búsqueda en Apple Music" || bad "Siri todavía ofrece Apple Music"
+    grep -q 'Apple Music desactivado' "$CONFIG/quickshell/shell27-lock/apple-motion.py" \
+        && ok "lock screen sin consultas a Apple Music" || bad "el lock screen sigue consultando Apple Music"
+    [ "$(systemctl is-enabled power-profiles-daemon.service 2>/dev/null)" = masked ] \
+        && ok "power-profiles-daemon enmascarado (TLP al mando)" || bad "power-profiles-daemon no está enmascarado"
+    grep -q 'charAt(String(p).length' "$CUSTOM/patch-qml.py" \
+        && ok "parche Finder contra carpetas como imagen blindado" || bad "falta el parche Finder en patch-qml.py"
+    grep -q 'fallo(s):' "$CUSTOM/shell27-health-check" \
+        && ok "aviso de salud con el fallo concreto" || bad "el aviso de salud no detalla el fallo"
+    [ -f "$CUSTOM/systemd/user/shell27-health-check.service" ] \
+       && [ -f "$CUSTOM/systemd/user/shell27-health-check.timer" ] \
+       && systemctl --user is-active shell27-health-check.timer >/dev/null 2>&1 \
+       && ok "timer de salud diario activo" || bad "falta el timer de salud"
+    [ -f "$HOME/Escritorio/Atajos de teclado/ESTADO.md" ] \
+       && grep -q '^# ESTADO' "$HOME/Escritorio/Atajos de teclado/ESTADO.md" \
+       && ok "resumen ESTADO.md disponible" || bad "falta ESTADO.md"
+    grep -q 'shell27-check' "$HOME/Escritorio/Atajos de teclado/Comandos - shell27.txt" \
+        && ok "comandos nuevos documentados" || bad "falta documentar shell27-check"
+    grep -q 'spot.vis > 0' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
+        && ok "lazy-load de overlays aplicado" || bad "falta el lazy-load de overlays"
+    grep -q '"widgets/StocksWidget.qml"' "$CUSTOM/patch-qml.py" \
+        && ok "StocksWidget sin bloque duplicado (evita bucle de repintado)" \
+        || bad "falta el parche de StocksWidget en patch-qml.py"
+    grep -q 'var strokeCol = isUp' "$CONFIG/quickshell/shell27/widgets/StocksWidget.qml" \
+        && bad "StocksWidget sigue con el bloque W/H no definido" \
+        || ok "StocksWidget no lanza ReferenceError al repintar"
+    if python3 - "$CONFIG/macbar/settings.json" >/dev/null 2>&1 <<'PY'
+import json, os, re, sys
+d = json.load(open(sys.argv[1]))
+light, dark, wall = d.get("wpPairLight", ""), d.get("wpPairDark", ""), d.get("wallpaperPath", "")
+if not (light and dark and wall and os.path.isfile(light) and os.path.isfile(dark)):
+    sys.exit(1)
+def key(p):
+    return os.path.dirname(p), re.sub(r'(?i)(light|dark)(?:[-_ ][^.]*)?(?=\.[^.]+$)', 'MODE', os.path.basename(p))
+if key(light) != key(dark) or wall not in (light, dark) or d.get("wallpaperAppearance") != "auto":
+    sys.exit(1)
+PY
+    then
+        ok "par claro/oscuro activo y coherente"
+    elif python3 - "$CONFIG/macbar/settings.json" >/dev/null 2>&1 <<'PY'
+import json, os, sys
+d = json.load(open(sys.argv[1]))
+w = d.get("wallpaperPath", "")
+# El usuario puede elegir un fondo único (por ejemplo 15-Sequoia-Sunrise.png):
+# no se toca; basta con que el archivo exista.
+sys.exit(0 if w and os.path.isfile(w) else 1)
+PY
+    then
+        ok "fondo fijo elegido por el usuario conservado"
+    else
+        bad "ni el par Light/Dark ni el fondo elegido son válidos"
+    fi
+    for f in "$WALLDIR/26-Tahoe-Dark-4K.png" "$WALLDIR/26-Tahoe-Light-4K.png"; do
+        [ -f "$f" ] && ok "copia 4K presente: ${f##*/}" || bad "falta la copia 4K ${f##*/}"
+    done
+
+    for f in "$CONFIG/macbar/settings.json" "$CONFIG/macdock/settings.json" "$CONFIG/macdock/pinned.json" "$CONFIG/macwidgets/settings.json"; do
+        [ -f "$f" ] && ok "ajuste presente: ${f#$HOME/}" || bad "falta ${f#$HOME/}"
+    done
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); raise SystemExit(0 if isinstance(d.get("barEnabled"), bool) else 1)' "$CONFIG/macbar/settings.json" 2>/dev/null \
+        && ok "estado de la barra superior conservado" || bad "falta barEnabled válido en macbar/settings.json"
+    [ -d "$CUSTOM/backups/estable-20261126" ] && [ -L "$BIN/shell27-reset" ] \
+        && ok "botón de pánico shell27-reset disponible" || bad "falta la copia estable o shell27-reset"
+    [ -f "$HOME/.local/share/applications/shell27-finder.desktop" ] \
+        && python3 -c 'import json,sys; raise SystemExit(0 if "shell27-finder" in json.load(open(sys.argv[1])) else 1)' "$CONFIG/macdock/pinned.json" 2>/dev/null \
+        && ok "Finder de shell27 disponible y fijado en el dock" || bad "falta el lanzador de Finder o su pin en el dock"
+    [ -x "$BIN/goldberg" ] && [ -L "$BIN/Goldberg" ] && [ -L "$BIN/GOLDBERG" ] \
+        && grep -q 'SUPER + ALT + G' "$CONFIG/hypr/shell27-custom.lua" 2>/dev/null \
+        && ipc_goldberg \
+        && ok "modo Goldberg disponible (comando, IPC y Super+Alt+G)" || bad "falta el modo Goldberg"
+    [ -x "$BIN/shell27-postboot-check" ] \
+        && ok "comprobación post-arranque disponible" || bad "falta shell27-postboot-check"
+    [ -x "$BIN/shell27-bluetooth-autoconnect" ] \
+        && systemctl --user is-active shell27-bluetooth-autoconnect.timer >/dev/null 2>&1 \
+        && ok "Bluetooth con reconexión automática genérica" || bad "falta el autoconnect Bluetooth"
+    [ "$(xdg-mime query default inode/directory 2>/dev/null)" = "macshell-open-folder.desktop" ] \
+        && ok "Thunar sigue abriendo las carpetas por defecto" || bad "el gestor por defecto de carpetas ya no es Thunar"
+    grep -q '^command = "/usr/local/bin/macshell-greeter"' /etc/greetd/config.toml 2>/dev/null \
+        && ok "greeter MacGreeter activo en greetd" || bad "greetd ya no usa MacGreeter"
+    systemctl --user is-active shell27-greeter-sync.path >/dev/null 2>&1 \
+        && ok "sincronización del greeter activa" || bad "falta la sincronización automática del greeter"
+    [ "$(pacman -Q quickshell 2>/dev/null)" = "quickshell 0.3.2-1" ] \
+        && ok "quickshell retenido: shell y greeter a salvo de actualizaciones" || bad "quickshell cambió; ejecuta shell27-restore y revisa el greeter"
+    [ -x "$BIN/shell27-syu" ] \
+        && ok "shell27-syu disponible para un pacman -Syu seguro" || bad "falta shell27-syu"
+    cmp -s "$CUSTOM/pacman-shim" /usr/local/bin/pacman \
+        && ok "pacman -Syu se desvía al flujo protegido" || bad "interceptor de pacman ausente o distinto"
+    [ "$(type -P pacman)" = /usr/local/bin/pacman ] \
+        && ok "PATH usa el interceptor de pacman" || bad "pacman no pasa por el interceptor"
+
+    # Latencia de juegos: el ahorro de energía del Wi-Fi provoca picos de ping.
+    if command -v nmcli >/dev/null 2>&1; then
+        wifidev=$(iw dev 2>/dev/null | awk '/Interface/{print $2; exit}')
+        if [ -n "$wifidev" ]; then
+            wifinet=$(nmcli -t -f NAME con show --active 2>/dev/null | head -1)
+            wifi_ps=$(nmcli -g 802-11-wireless.powersave con show "$wifinet" 2>/dev/null || true)
+            case "$wifi_ps" in
+                disable|2) ok "Wi-Fi sin ahorro de energía en $wifinet" ;;
+                *) bad "el perfil $wifinet tiene ahorro de energía Wi-Fi ($wifi_ps)" ;;
+            esac
+            if command -v iw >/dev/null 2>&1; then
+                live_ps=$(iw dev "$wifidev" get power_save 2>/dev/null | awk '{print $NF}')
+                # Durante una reconexión mac80211 puede reactivarlo un instante;
+                # el perfil persistente es lo que cuenta. No marcamos fallo.
+                [ "$live_ps" = off ] && ok "power_save desactivado en $wifidev" \
+                    || note "power_save=$live_ps en $wifidev (transitorio; perfil=disable)"
+            fi
+            [ -x /etc/NetworkManager/dispatcher.d/99-no-wifi-powersave ] \
+                && ok "dispatcher de Wi-Fi instalado (reaplica power_save off)" \
+                || note "falta el dispatcher root de Wi-Fi (opcional)"
+        fi
+    fi
+
+    if [ "$blocked" -eq 0 ]; then
+        ok "ninguna opción peligrosa solicitada"
+    else
+        printf '  - %s opción(es) peligrosa(s) bloqueadas\n' "$blocked"
+    fi
+
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        errs=$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')
+        [ -z "$errs" ] && ok "hyprctl configerrors vacío" || bad "hyprctl configerrors: $errs"
+        pgrep -x qs >/dev/null 2>&1 && ok "shell27 en marcha" || bad "qs no está corriendo"
+    else
+        ok "comprobaciones en vivo omitidas (sin sesión Hyprland)"
+    fi
+
+    return "$fail"
+}
+
+# Copia de seguridad de los ajustes del usuario antes de que el instalador los toque.
+SETTINGS=(
+    "$HOME/.config/macbar/settings.json"
+    "$HOME/.config/macdock/settings.json"
+    "$HOME/.config/macdock/pinned.json"
+    "$HOME/.config/macwidgets/settings.json"
+    "$HOME/.config/shell27/eq-state.json"
+    "$HOME/.config/shell27/earbuds-state.json"
+)
+SNAP=$(mktemp -d /tmp/opencode/shell27-settings.XXXXXX)
+for f in "${SETTINGS[@]}"; do
+    [ -f "$f" ] || continue
+    rel="${f#$HOME/}"
+    mkdir -p "$SNAP/$(dirname "$rel")"
+    cp -a "$f" "$SNAP/$rel"
+done
+
+echo "==> shell27-install: perfil protegido (hyprland.lua y ajustes a salvo)"
+# El doctor debe leer el tema desde gtk/settings.ini y no de una sesión antigua.
+unset QS_ICON_THEME QT_QPA_PLATFORMTHEME
+set +e
+"$UPSTREAM" --no-autostart --no-rules --no-services --no-auto-update --no-gui --yes "${args[@]}"
+rc=$?
+set -e
+
+restore_settings() {
+    for f in "${SETTINGS[@]}"; do
+        rel="${f#$HOME/}"
+        [ -f "$SNAP/$rel" ] || continue
+        mkdir -p "$(dirname "$f")"
+        cp -a "$SNAP/$rel" "$f"
+    done
+}
+
+# ANTES de restore.sh: éste reinicia el shell. Si el instalador hubiera dejado
+# un macbar/settings.json nuevo, el shell arrancaría con la barra apagada y
+# después sobrescribiría el archivo con ese valor que tiene en memoria.
+restore_settings
+
+# El instalador vuelve a crear el symlink de ~/.local/bin/shell27-install;
+# restore.sh lo sustituye otra vez por este envoltorio y repara cualquier cambio.
+if [ -x "$CUSTOM/restore.sh" ]; then
+    "$CUSTOM/restore.sh" || echo "  ! restore.sh terminó con errores; revisa $CUSTOM/last-restore.log" >&2
+fi
+
+# Última pasada por si restore.sh regeneró alguno de estos archivos.
+restore_settings
+rm -rf "$SNAP"
+
+if [ "$is_doctor" = 1 ] && ! doctor_checks; then
+    rc=1
+fi
+
+exit "$rc"

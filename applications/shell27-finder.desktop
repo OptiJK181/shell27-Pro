@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Finder
+GenericName=File Manager
+Comment=Explorador de archivos estilo macOS incluido en shell27
+Exec=/home/drew/.config/quickshell/shell27/scripts/finder-launch %f
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;Utility;
+MimeType=inode/directory;
+StartupNotify=false
+NoDisplay=false

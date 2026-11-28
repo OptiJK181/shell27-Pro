@@ -1,0 +1,10 @@
+[Unit]
+Description=Sincronizar el greeter MacGreeter con los ajustes de shell27
+After=graphical-session.target
+# Un PathChanged puede disparar varias veces seguidas; no queremos que el
+# service quede en start-limit-hit por una ráfaga de escrituras de ajustes.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/home/drew/.local/bin/shell27-greeter-sync

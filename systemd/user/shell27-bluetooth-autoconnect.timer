@@ -1,0 +1,12 @@
+[Unit]
+Description=shell27 - revisar Bluetooth emparejado cada 2 minutos
+
+[Timer]
+OnActiveSec=20s
+OnBootSec=20s
+OnUnitActiveSec=2min
+AccuracySec=20s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Goldberg · Terminal
+Comment=Terminal kitty para el showcase
+Exec=/usr/bin/kitty --working-directory /home/drew
+Icon=terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupNotify=false
+NoDisplay=false

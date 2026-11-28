@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Comprobación rápida tras un arranque en frío de shell27 en CachyOS/Hyprland.
+# No reinicia nada: sólo informa. Ejecuta: shell27-postboot-check
+set -uo pipefail
+
+BIN="$HOME/.local/bin"
+
+live=$(uname -r 2>/dev/null || echo '?')
+latest=$(find /usr/lib/modules -maxdepth 1 -mindepth 1 -type d -printf '%f\n' 2>/dev/null \
+         | grep -v '^$' | sort -V | tail -1)
+printf 'Kernel en vivo : %s\n' "$live"
+printf 'Kernel en disco: %s\n' "${latest:-?}"
+if [ -n "$latest" ] && [ "$live" = "$latest" ]; then
+    printf '  \033[32m✓\033[0m arrancaste con el kernel instalado\n'
+else
+    printf '  \033[33m!\033[0m el kernel en vivo no es el último instalado; reinicia cuando quieras\n'
+fi
+printf 'Arranque       : %s\n' "$(uptime -s 2>/dev/null || who -b 2>/dev/null || echo '?')"
+
+printf '\nShell\n-----\n'
+printf 'quickshell     : %s retenido\n' "$(pacman -Q quickshell 2>/dev/null | awk '{print $2}')"
+printf 'qs / capas     : %s / macbar=%s macdock=%s configerrors=%s\n' \
+    "$(pgrep -xc qs 2>/dev/null || echo 0)" \
+    "$(hyprctl layers 2>/dev/null | grep -c 'namespace: macbar')" \
+    "$(hyprctl layers 2>/dev/null | grep -c 'namespace: macdock')" \
+    "$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d' | wc -l)"
+
+printf '\nLogin\n-----\n'
+printf 'greetd         : %s\n' "$(systemctl is-active greetd 2>/dev/null || echo '?')"
+printf 'greeter        : %s\n' \
+    "$(grep -m1 '^command' /etc/greetd/config.toml 2>/dev/null | cut -d= -f2- | tr -d ' \"' || echo '?')"
+printf 'sync path      : %s\n' "$(systemctl --user is-active shell27-greeter-sync.path 2>/dev/null || echo '?')"
+
+printf '\nAudio / Bluetooth\n------------------\n'
+printf 'PipeWire       : %s\n' \
+    "$(systemctl --user show pipewire -p ActiveEnterTimestamp --value 2>/dev/null || echo '?')"
+printf 'sink por defecto: %s\n' "$(pactl get-default-sink 2>/dev/null || echo '?')"
+bt_paired=$(bluetoothctl devices Paired 2>/dev/null </dev/null | wc -l)
+bt_connected_count=0
+bt_connected_names=""
+while read -r _ mac name; do
+    [ "$(busctl get-property org.bluez "/org/bluez/hci0/dev_${mac//:/_}" org.bluez.Device1 Connected 2>/dev/null | awk '{print $2}')" = true ] || continue
+    bt_connected_count=$((bt_connected_count + 1))
+    bt_connected_names="$bt_connected_names$name "
+done < <(bluetoothctl devices Paired 2>/dev/null </dev/null)
+printf 'Bluetooth      : %s/%s conectados (%s)\n' \
+    "$bt_connected_count" "$bt_paired" "${bt_connected_names:-ninguno}"
+printf 'EQ             : '
+"$BIN/shell27-eq-check" 2>&1 | tail -2 | tr '\n' ' '
+printf '\n'
+
+printf '\nDoctor / modo\n-------------\n'
+dfail=$(timeout 200 "$BIN/shell27-install" --doctor 2>&1 | grep -c '✗' || true)
+printf 'doctor fallos  : %s\n' "$dfail"
+printf 'Goldberg       : '; "$BIN/goldberg" status 2>/dev/null | head -1
+printf 'Snapper        : '
+printf '(snapper: no se consulta solo; usa sudo snapper si lo necesitas)\n'

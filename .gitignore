@@ -1,0 +1,10 @@
+# Local-only / privado: nunca subir.
+airdrop-tls/
+backups/
+settings/
+last-restore.log
+__pycache__/
+*.pyc
+lib/*.so
+qml-originals/
+*.pem

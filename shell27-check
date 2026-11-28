@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# shell27-check — consulta de sólo lectura del estado del perfil.
+# Nunca llama al instalador ni al updater: los argumentos de shell27-update
+# se reenvían a --update, así que ese comando NO sirve para "sólo mirar".
+set -u
+
+STATE="$HOME/.local/share/shell27/state.env"
+DOCTOR="$HOME/.local/state/shell27/last-doctor.log"
+ESTADO="$HOME/Escritorio/Atajos de teclado/ESTADO.md"
+
+printf '=== shell27 ===\n'
+if [ -f "$STATE" ]; then
+    for k in repo branch channel installed installed_version installed_at dest; do
+        v=$(grep -m1 "^$k=" "$STATE" 2>/dev/null | cut -d= -f2-)
+        printf '%-18s %s\n' "$k:" "${v:-(sin valor)}"
+    done
+else
+    echo "  ! falta $STATE"
+fi
+
+printf '\n=== paquetes ===\n'
+printf 'quickshell:        %s\n' "$(pacman -Q quickshell 2>/dev/null || echo '(no instalado)')"
+printf 'IgnorePkg:         %s\n' "$(grep -h '^IgnorePkg' /etc/pacman.conf 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')"
+pending=$(pacman -Qu 2>/dev/null | wc -l)
+printf 'pendientes:        %s\n' "$pending"
+pacman -Qu 2>/dev/null | sed 's/^/  /' | head -20
+
+printf '\n=== remoto (sólo lectura) ===\n'
+remote=$(timeout 20 git ls-remote https://github.com/hnpf/shell27 HEAD 2>/dev/null | awk 'NR==1 {print $1}')
+local_commit=$(grep -m1 '^installed=' "$STATE" 2>/dev/null | cut -d= -f2-)
+printf 'HEAD remoto:       %s\n' "${remote:-(sin red o timeout)}"
+printf 'commit instalado:  %s\n' "${local_commit:-(desconocido)}"
+if [ -n "$remote" ] && [ "$remote" = "$local_commit" ]; then
+    echo 'resultado:         al día'
+elif [ -n "$remote" ]; then
+    echo 'resultado:         hay un commit nuevo (actualiza con shell27-update)'
+fi
+
+printf '\n=== doctor ===\n'
+if [ -f "$DOCTOR" ]; then
+    grep '^RESUMEN:' "$DOCTOR" 2>/dev/null | tail -1
+    printf 'log:               %s\n' "$DOCTOR"
+else
+    echo "  (aún no hay $DOCTOR; lo crea shell27-health-check)"
+fi
+printf 'resumen legible:   %s\n' "$ESTADO"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Goldberg · Firefox privado
+Comment=Showcase en una ventana privada de Firefox
+Exec=/usr/bin/firefox --private-window file:///home/drew/.local/share/shell27-custom/goldberg/showcase.html
+Icon=firefox
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=false
+NoDisplay=false

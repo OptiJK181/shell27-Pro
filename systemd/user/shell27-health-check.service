@@ -1,0 +1,7 @@
+[Unit]
+Description=shell27 - comprobación periódica del perfil protegido
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/shell27-health-check

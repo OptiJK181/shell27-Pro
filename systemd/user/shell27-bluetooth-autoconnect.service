@@ -1,0 +1,7 @@
+[Unit]
+Description=shell27 - reconectar dispositivos Bluetooth emparejados
+After=pipewire.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/shell27-bluetooth-autoconnect connect
