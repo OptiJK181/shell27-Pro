@@ -92,17 +92,6 @@ PATCHES = {
             'keys: "language shell enable disable dock menu bar panel show hide off on" },',
             'keys: "language shell enable disable dock menu bar panel show hide off on update updates software actualizaciones buscar version check" },',
         ),
-        # shell27: capturas vivas OFF de forma permanente (aligera Spotlight y el
-        # glass). El Liquid Glass, el blur y el dock siguen igual; sólo se ignoran
-        # las previews vivas guardadas en macdock/settings.json.
-        (
-            '    property bool windowCapture: true    // live window capture for those previews (off: the cells show the app icon, nothing is captured). Liquid Glass is not affected',
-            '    property bool windowCapture: false   // shell27: capturas vivas off; Liquid Glass, blur y dock intactos',
-        ),
-        (
-            '                    "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "glassLive",',
-            '                    "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "glassLive",',
-        ),
         # Software Update: el subtitle muestra el perfil y el botón aplica
         # shell27-syu en vez de abrir sólo el navegador.
         (
@@ -136,28 +125,6 @@ PATCHES = {
         ),
     ],
     "panels/MacBar.qml": [
-        # shell27: blur propio del Spotlight 15*7 -> 7*3 (un solo pase suave).
-        # Afecta sólo al buscador; el glass del panel, los fondos, los iconos y
-        # el pop de apertura siguen igual.
-        (
-            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
-            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
-            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
-            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
-        ),
-        (
-            '                    blur: 9                                 // shell27: blur propio de Spotlight, más ligero\n'
-            '                    blurMul: 4.0                   // shell27: un solo pase suave; glass y pop intactos',
-            '                    blur: 7                                 // shell27: blur propio de Spotlight, ligero (7*3)\n'
-            '                    blurMul: 3.0                   // shell27: un solo pase suave; glass y pop intactos',
-        ),
-        # shell27: quitar el screencopy (grim) cada 700 ms mientras Spotlight
-        # está abierto. Medir el color del fondo en vivo obligaba a capturar la
-        # pantalla一直没有停下; el contraste del texto se queda fijo (auto).
-        (
-            '            Timer { interval: 700; repeat: true; running: root.autoContrast && ui.pop !== "" && ui.toastScreen; onTriggered: spotWin.measureLive() }',
-            '            Timer { interval: 700; repeat: true; running: false; onTriggered: spotWin.measureLive() } // shell27: sin screencopy en Spotlight',
-        ),
         # Software Update: mostrar el perfil shell27 completo y aplicar la
         # actualización segura desde una terminal visible (shell27-syu).
         (

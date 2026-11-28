@@ -227,14 +227,6 @@ doctor_checks() {
         && ok "helper eco instalado" || bad "falta el helper shell27-eco.sh"
     grep -q 'SUPER + SHIFT + E' "$CUSTOM/shell27-custom.lua" \
         && ok "atajo Super+Shift+E para eco (Super+E sigue siendo Thunar)" || bad "falta el atajo de eco"
-    grep -qF 'property bool windowCapture: false' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
-        && ! grep -qF '"showThumbs", "windowCapture", "glassLive",' "$CONFIG/quickshell/shell27/panels/MacDock.qml" \
-        && ok "Spotlight/dock sin capturas vivas (glass y animaciones intactos)" || bad "las capturas vivas volvieron"
-    grep -qF 'blur: 7' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
-        && grep -qF 'blurMul: 3.0' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
-        && ok "blur de Spotlight aligerado (7*3); glass del panel intacto" || bad "el blur de Spotlight volvió a 15*7"
-    grep -qF 'running: false; onTriggered: spotWin.measureLive() } // shell27: sin screencopy en Spotlight' "$CONFIG/quickshell/shell27/panels/MacBar.qml" \
-        && ok "Spotlight sin screencopy cada 700ms (contraste fijo)" || bad "Spotlight sigue capturando la pantalla para medir contraste"
     ! grep -q 'hl.bind("SUPER + B"' "$CUSTOM/shell27-custom.lua" \
         && ok "Super+B no está secuestrado por la barra" || bad "Super+B vuelve a alternar la barra"
     grep -q 'SUPER + ALT + B' "$CUSTOM/shell27-custom.lua" \
@@ -349,19 +341,10 @@ doctor_checks() {
         && grep -qF 'CPU_SCALING_GOVERNOR_ON_PRF="powersave"' <<<"$tlp_cfg" \
         && grep -qF 'CPU_ENERGY_PERF_POLICY_ON_PRF="balance_performance"' <<<"$tlp_cfg" \
         && ok "TLP sobrevive al reinicio (servicio + configuración resuelta)" || bad "TLP no reaplicará el perfil al arrancar"
-    gaming_on=0
-    [ -f "${XDG_RUNTIME_DIR:-/tmp}/shell27-gaming.state" ] && gaming_on=1
-    if [ "$gaming_on" = 1 ]; then
-        [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" = performance ] \
-            && ok "Game Mode: governor performance (TLP vuelve al salir)" || bad "el Game Mode no puso performance"
-        [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)" = performance ] \
-            && ok "Game Mode: EPP performance (TLP vuelve al salir)" || bad "el Game Mode no puso EPP performance"
-    else
-        [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" = powersave ] \
-            && ok "intel_pstate HWP equilibrado (no modo lento)" || bad "el governor HWP cambió"
-        [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)" = balance_performance ] \
-            && ok "EPP balance_performance aplicado en caliente" || bad "el EPP no se aplicó"
-    fi
+    [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" = powersave ] \
+        && ok "intel_pstate HWP equilibrado (no modo lento)" || bad "el governor HWP cambió"
+    [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)" = balance_performance ] \
+        && ok "EPP balance_performance aplicado en caliente" || bad "el EPP no se aplicó"
     [ "$(cat /sys/devices/system/cpu/intel_pstate/max_perf_pct 2>/dev/null)" = 100 ] \
         && [ "$(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null)" = 0 ] \
         && ok "turbo y techo de 4.8 GHz intactos" || bad "se perdió turbo o techo de frecuencia"
@@ -387,13 +370,8 @@ doctor_checks() {
         && ok "postboot-check sin sudo ruidoso" || bad "postboot-check ensucia el journal"
     grep -q 'function isVoiceStatusPrompt(text: string): bool' "$CONFIG/quickshell/shell27/modules/TypeToSiri.qml" \
         && ok "TypeToSiri con retorno bool anotado (sin error de coerción)" || bad "TypeToSiri sin anotar el retorno bool"
-    ipc_all=""
-    for attempt in 1 2 3 4 5 6; do
-        ipc_all=$( (timeout 8 qs -c shell27 ipc show 2>/dev/null || true) \
-            | awk '/^target/{t=$2; next} /^  function/{f=$2; sub(/\(.*/, "", f); print t" "f}')
-        [ -n "$ipc_all" ] && break
-        sleep 1
-    done
+    ipc_all=$(timeout 8 qs -c shell27 ipc show 2>/dev/null \
+        | awk '/^target/{t=$2; next} /^  function/{f=$2; sub(/\(.*/, "", f); print t" "f}')
     ipc_missing=""
     for pair in gaming:toggle eco:toggle goldberg:on siri:voice_toggle siri_app:open \
                 about:open airdrop:open clock:open reminders:open finder:open bar:toggle \

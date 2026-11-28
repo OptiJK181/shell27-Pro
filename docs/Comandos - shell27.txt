@@ -184,15 +184,6 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       Wrapper y override que sí hacen efectivos los flags de Vesktop:
       Wayland nativo, VA-API y rasterizado. No cambia QuickCss ni tema.
 
-  qs -c shell27 ipc call glass captures true | false
-      Enciende o apaga en caliente las capturas vivas del dock/Spotlight.
-      shell27 las deja apagadas de forma permanente para quitar caídas de
-      frames; el Liquid Glass, el blur, los fondos y las animaciones siguen igual.
-
-  Spotlight: blur propio 7*3 (antes 15*7) y sin screencopy de contraste.
-      Viene de patch-qml.py. Aligera la apertura del buscador sin tocar el blur
-      del panel, los fondos ni el pop; se reaplica solo con shell27-update.
-
   ~/.config/autostart/*.desktop (Hidden=true)
       Plasma/KDE que no corre en Hyprland queda escondido. Vesktop y
       CachyOS Hello siguen arrancando; Limine no se toca.
