@@ -255,6 +255,8 @@ la PC. La contraseña de sudo NUNCA se guarda en scripts.
       dominio público; la marca sigue siendo de Apple). Uso personal, estético.
       Logo blanco de 100 px, sin pulso, y barra fina al 72% de la pantalla:
       igual que la pantalla de arranque clásica de macOS.
+      Riel negro/invisible (100x6) y relleno blanco (96x4) que crece con el
+      avance del arranque; mientras más termina, más blanco se ve.
 
   shell27-plymouth-apply
       Reaplica el tema pidiendo la clave de sudo en pantalla (nunca guardada).

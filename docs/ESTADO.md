@@ -1,6 +1,6 @@
 # ESTADO — shell27
 
-Generado: 2026-11-28 12:29:18 PST
+Generado: 2026-11-28 12:31:45 PST
 
 ## Instalación
 - shell27: commit `018c0dc038e59899eed261bf20a2593713e2f238` · updater `0.5.7`
@@ -10,7 +10,7 @@ Generado: 2026-11-28 12:29:18 PST
 
 ## Salud
 - doctor: RESUMEN: 235 ✓ / 0 ✗ (rc=0)
-- último restore: 2026-11-28 12:29:08
+- último restore: 2026-11-28 12:31:35
 - unidades fallidas: 0
 
 ## Escritorio
