@@ -46,7 +46,7 @@ Limine ni CachyOS.
 | Siri | Type-to-Siri, `wake_word_enabled: false` | responde por teclado, sin «Hey Siri» ni micrófono continuo |
 | AirDrop | HTTPS/TLS local compatible con LocalSend 1.17+ | anuncio y recepción cifrados, sin daemon ruidoso |
 | Login | `greetd` → MacGreeter sincronizado | la pantalla de entrada muestra el mismo fondo y modo |
-| Arranque | Plymouth estilo Apple (`shell27-apple`) | logo tipo Mac al encender; initramfs y hash de Limine actualizados con la herramienta oficial |
+| Arranque | Plymouth con el logo original de Apple (`shell27-apple`) | manzana original al encender; initramfs y hash de Limine actualizados con la herramienta oficial |
 | Sonido | 6 biquads nativos, un solo sink `shell27_eq` | presets reales; cambiar de preset **no baja el slider** |
 | Cristal | blur, sombras, glass y animaciones intactos | motion blur `enabled=false`, `samples=7`: estética sin rastro |
 | GPU | VA-API iHD + rasterizado/zero-copy en Helium, Spotify y Vesktop | vídeo y scroll por hardware; Vesktop en Wayland nativo, sin tocar tema |
