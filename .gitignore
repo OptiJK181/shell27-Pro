@@ -1,10 +1,13 @@
-# Local-only / privado: nunca subir.
+# Privado / local: nunca subir
 airdrop-tls/
 backups/
 settings/
+base-installer/
 last-restore.log
+qml-hash.sha256
 __pycache__/
 *.pyc
-lib/*.so
-qml-originals/
 *.pem
+*.log
+custom/lib/*.so
+custom/qml-originals/
