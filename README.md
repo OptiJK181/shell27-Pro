@@ -1,5 +1,20 @@
 # shell27 — perfil definitivo y protegido
 
+<div align="center">
+
+<img src="assets/linux-logo.png" width="96" alt="Mac mini">
+
+**Hyprland con alma macOS · CachyOS · actualizaciones protegidas**
+
+[![shell27](https://img.shields.io/badge/shell27-0.5.7-000000?style=for-the-badge&logo=apple&logoColor=F5F5F5)](https://github.com/OptiJK181/shell27-Pro)
+[![doctor](https://img.shields.io/badge/doctor-217%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
+[![Hyprland](https://img.shields.io/badge/Hyprland-0.57.2-2A9D8F?style=for-the-badge)](https://hyprland.org/)
+[![quickshell](https://img.shields.io/badge/quickshell-0.3.2--1-4A90E2?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
+
+</div>
+
+---
+
 `hnpf/shell27` reemplaza a `0-ss/MacShell` como shell del escritorio. MacShell queda
 instalado sólo como respaldo; **no se inicia** y su timer de actualización está desactivado.
 
@@ -14,6 +29,32 @@ instalado sólo como respaldo; **no se inicia** y su timer de actualización est
   (mismas rutas que usaba MacShell).
 - Lock screen: `shell27-lock`, también en el hook `before_sleep_cmd` de Hypridle.
 - TLP, fastfetch con `Apple_small`, kitty con Monocraft, Spicetify/Ryotunes y el resto del rice.
+
+## Personalización tipo Apple
+
+Todo se reaplica desde `restore.sh` y se verifica en `shell27-install --doctor`.
+Es un escritorio macOS-like en Linux: **no es Hackintosh** y no toca discos,
+Limine ni CachyOS.
+
+| Capa | Ajuste | Resultado |
+|---|---|---|
+| Iconos | `MacOS-Like-Dark` + `QS_ICON_THEME` | carpetas azules con sonrisa, mismos iconos en shell y apps |
+| GTK | `MacTahoe-Dark` / `MacTahoe-Light` vía `shell27-gtk-sync.sh` | las apps GTK siguen el modo claro/oscuro del shell |
+| Fondo | `26-Tahoe-Dark-4K.png` / `26-Tahoe-Light-4K.png` | par automático Day/Night; los originales 6K siguen intactos |
+| Barra y dock | `macbar` / `macdock`, magnificación conservada | barra superior nítida y dock estilo macOS |
+| Finder | `shell27-finder.desktop` fijado junto a Thunar | vista Finder integrada; `Super+E` sigue abriendo Thunar |
+| Siri | Type-to-Siri, `wake_word_enabled: false` | responde por teclado, sin «Hey Siri» ni micrófono continuo |
+| AirDrop | HTTPS/TLS local compatible con LocalSend 1.17+ | anuncio y recepción cifrados, sin daemon ruidoso |
+| Login | `greetd` → MacGreeter sincronizado | la pantalla de entrada muestra el mismo fondo y modo |
+| Sonido | 6 biquads nativos, un solo sink `shell27_eq` | presets reales; cambiar de preset **no baja el slider** |
+| Cristal | blur, sombras, glass y animaciones intactos | motion blur `enabled=false`, `samples=7`: estética sin rastro |
+| Gaming | `Super+G` pausa blur/animaciones y las devuelve | rendimiento temporal sin cambiar tema ni iconos |
+| Energía | TLP + HWP `balance_performance`, turbo y 4.8 GHz intactos | menos throttling, sin `thermald` ni `power-profiles-daemon` |
+
+Atajos de tu agrado: `Super+B` Helium, `Super+Alt+B` barra,
+`Super+Alt+G` Goldberg, `Super+E` Thunar, `Super+Shift+E` eco y
+`Super+G` Game Mode. El listado completo vive en
+`~/Escritorio/Atajos de teclado/Comandos - shell27.txt`.
 
 ## Archivos propios (el updater no los escribe)
 
@@ -307,13 +348,13 @@ de shell27 y no afecta al escritorio.
 
 ## Latencia de red para juegos
 
-- `TU-WIFI` tiene `802-11-wireless.powersave=disable` en NetworkManager,
+- `Totalplay-CAB5-5G` tiene `802-11-wireless.powersave=disable` en NetworkManager,
   así que el ahorro de energía del Wi‑Fi no vuelve tras reiniciar. La subida pasó de
   ~29 Mbps a ~1.4 Gbps y el ping al router se estabilizó en ~3–6 ms.
 - Antes de tocar nada se guardó el perfil en
   `~/.local/share/shell27-custom/backups/red-20261126-*` y el snapshot
   `pre-latencia-red-2026-11-26`. Para volver:
-  `nmcli con mod "TU-WIFI" 802-11-wireless.powersave default`.
+  `nmcli con mod "Totalplay-CAB5-5G" 802-11-wireless.powersave default`.
 - `/etc/NetworkManager/dispatcher.d/99-no-wifi-powersave` (root, 755) reaplica
   `iw dev <iface> set power_save off` cada vez que sube el Wi‑Fi. Probado con una
   desconexión/reconexión real: `Power save: off` y ping al router 2.0 ms de media,

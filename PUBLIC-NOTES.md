@@ -17,7 +17,7 @@ secretos y haber revisado las rutas.
 
 ## Estado al publicar
 
-- Doctor: **216 ✓ / 0 ✗**.
+- Doctor: **217 ✓ / 0 ✗**.
 - quickshell `0.3.2-1` retenido; `0.3.2-1.1` ignorado (compilado contra Qt distinto).
 - blur, sombras, animaciones, iconos macOS, GTK Tahoe y fondos 6K intactos.
 - EQ real de 6 biquads, un solo sink `shell27_eq`; cambiar preset no baja el slider.
