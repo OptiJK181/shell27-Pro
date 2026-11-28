@@ -7,7 +7,7 @@
 **Hyprland con alma macOS · CachyOS · actualizaciones protegidas**
 
 [![shell27](https://img.shields.io/badge/shell27-0.5.7-000000?style=for-the-badge&logo=apple&logoColor=F5F5F5)](https://github.com/OptiJK181/shell27-Pro)
-[![doctor](https://img.shields.io/badge/doctor-217%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
+[![doctor](https://img.shields.io/badge/doctor-218%20%E2%9C%93-34C759?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.57.2-2A9D8F?style=for-the-badge)](https://hyprland.org/)
 [![quickshell](https://img.shields.io/badge/quickshell-0.3.2--1-4A90E2?style=for-the-badge)](https://github.com/OptiJK181/shell27-Pro)
 
@@ -545,8 +545,9 @@ de shell27 y no afecta al escritorio.
   `performance` el kernel bloqueaba el EPP en `performance` (EBUSY), que era lo
   que disparaba el throttling térmico previo. **No se activó `thermald` ni
   `power-profiles-daemon`.**
-- El doctor comprueba los flags, los ocho `Hidden=true`, el drop-in de TLP, el
-  EPP en caliente y que el turbo/techo sigan intactos.
+- El doctor comprueba los flags, los ocho `Hidden=true`, el drop-in de TLP, que
+  el servicio esté habilitado y la configuración resuelta (para que aguante un
+  reinicio), el EPP en caliente y que el turbo/techo sigan intactos.
 
 ## Si algo falla: plan en 4 pasos
 
