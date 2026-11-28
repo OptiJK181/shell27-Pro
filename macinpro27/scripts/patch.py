@@ -23,7 +23,6 @@ SIMPLE = [
     ('text: "shell27"', 'text: "MacInPro27"'),
     ("Welcome to shell27", "Welcome to MacInPro27"),
     ("shell27 Update", "MacInPro27 Update"),
-    ('text: "Your Mac is loading..."', 'text: "Your Mac is loading…"'),
 ]
 
 # Enlaces a piezas externas que no nos pertenecen: se dejan en su sitio real.
