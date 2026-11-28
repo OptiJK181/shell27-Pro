@@ -804,6 +804,184 @@ Scope {
                     }
                 }
             }
+
+            // Primer arranque: pantalla estilo Setup Assistant, sin logos de Apple.
+            Rectangle {
+                id: helloScreen
+                anchors.fill: parent
+                radius: 16
+                z: 10
+                visible: root.step === 0 && !root.welcomeUpdate
+                color: "#F7F8FB"
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#FCFDFF" }
+                    GradientStop { position: 0.55; color: "#EEF4FC" }
+                    GradientStop { position: 1; color: "#F6F1FA" }
+                }
+                clip: true
+
+                Image {
+                    anchors.fill: parent
+                    source: Qt.resolvedUrl("../assets/welcome-glass.svg")
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    opacity: 0.10
+                }
+
+                function replay() {
+                    heroIntro.stop();
+                    helloA.opacity = 0; helloA.y = 212;
+                    helloB.opacity = 0; helloB.y = 292;
+                    helloC.opacity = 0; helloC.y = 348;
+                    heroNote.opacity = 0; heroNote.y = 422;
+                    beginBtn.opacity = 0; beginBtn.y = 532;
+                    heroIntro.start();
+                }
+                Component.onCompleted: replay()
+                onVisibleChanged: if (visible) replay()
+
+                SequentialAnimation {
+                    id: heroIntro
+                    ParallelAnimation {
+                        NumberAnimation { target: helloA; property: "opacity"; from: 0; to: 1; duration: 760; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: helloA; property: "y"; from: 212; to: 190; duration: 760; easing.type: Easing.OutCubic }
+                    }
+                    PauseAnimation { duration: 120 }
+                    ParallelAnimation {
+                        NumberAnimation { target: helloB; property: "opacity"; from: 0; to: 1; duration: 720; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: helloB; property: "y"; from: 292; to: 270; duration: 720; easing.type: Easing.OutCubic }
+                    }
+                    PauseAnimation { duration: 120 }
+                    ParallelAnimation {
+                        NumberAnimation { target: helloC; property: "opacity"; from: 0; to: 1; duration: 720; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: helloC; property: "y"; from: 348; to: 326; duration: 720; easing.type: Easing.OutCubic }
+                    }
+                    PauseAnimation { duration: 160 }
+                    ParallelAnimation {
+                        NumberAnimation { target: heroNote; property: "opacity"; from: 0; to: 1; duration: 620; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: heroNote; property: "y"; from: 422; to: 406; duration: 620; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: beginBtn; property: "opacity"; from: 0; to: 1; duration: 620; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: beginBtn; property: "y"; from: 532; to: 516; duration: 620; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                Image {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 72
+                    width: 42
+                    height: 52
+                    source: Qt.resolvedUrl("../assets/apple-logo-black.svg")
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+
+                Text {
+                    id: helloA
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 190
+                    text: "Hello"
+                    color: "#1D1D1F"
+                    font.family: "Nunito"
+                    font.pixelSize: 68
+                    font.italic: true
+                    font.weight: Font.Light
+                    opacity: 0
+                }
+                Text {
+                    id: helloB
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 270
+                    text: "hola"
+                    color: "#2E6FA8"
+                    font.family: "Nunito"
+                    font.pixelSize: 42
+                    font.italic: true
+                    font.weight: Font.Light
+                    opacity: 0
+                }
+                Text {
+                    id: helloC
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 326
+                    text: "bonjour"
+                    color: "#7A5AA8"
+                    font.family: "Liberation Serif"
+                    font.pixelSize: 36
+                    font.italic: true
+                    opacity: 0
+                }
+
+                Column {
+                    id: heroNote
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 406
+                    spacing: 6
+                    opacity: 0
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Bienvenido a tu MacInPro27"
+                        color: "#1D1D1F"
+                        font.family: root.fontName
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Hecho en Mexicali · sin instalaciones ni permisos"
+                        color: "#6E6E73"
+                        font.family: root.fontName
+                        font.pixelSize: 11
+                    }
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 470
+                    spacing: 7
+                    Repeater {
+                        model: root.steps
+                        delegate: Rectangle {
+                            required property int index
+                            width: index === 0 ? 18 : 6
+                            height: 6
+                            radius: 3
+                            color: index === 0 ? root.accent : Qt.rgba(0, 0, 0, 0.16)
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: beginBtn
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 516
+                    width: 168
+                    height: 42
+                    radius: 12
+                    color: root.accent
+                    opacity: 0
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Empezar"
+                        color: "white"
+                        font.family: root.fontName
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: { root.step = 1; flick.contentY = 0; }
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 584
+                    text: "Omitir configuración"
+                    color: "#6E6E73"
+                    font.family: root.fontName
+                    font.pixelSize: 11
+                    MouseArea { anchors.fill: parent; onClicked: root.finish() }
+                }
+            }
         }
     }
 }

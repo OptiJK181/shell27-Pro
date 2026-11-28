@@ -60,6 +60,16 @@
   magnificación del dock, reloj/fecha y sonidos de interfaz. No se exponen
   fondo, motion blur, EQ del sistema, micrófono, systemd, red ni hyprland.lua.
 
+## Fase 5 — Hello de primer arranque
+
+- Pantalla dedicada de bienvenida con estética de primer arranque de Mac: fondo
+  claro, degradado suave, logo Apple que ya trae la semilla, `Hello / hola /
+  bonjour` en cursiva y animación escalonada de entrada.
+- `Empezar` pasa al asistente completo; `Omitir configuración` cierra y marca el
+  flag. Sin descargas: todo sale de los assets locales.
+- La guía de onboarding de Apple se respeta: rápido, interactivo, opcional y
+  después del arranque; sin permisos, descargas ni reinicio.
+
 ## Siguiente fase (alimentada por tu prueba)
 
 - Panel propio de EQ reutilizando `shell27-eq-ctl`.
